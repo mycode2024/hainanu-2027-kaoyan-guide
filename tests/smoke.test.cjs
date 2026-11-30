@@ -529,7 +529,7 @@ test('serves the complete offline site and nine focused guide pages with shared 
     assert.match(html, /<script\b[^>]*src="\/app\.js"/);
     assert.match(
       html,
-      new RegExp(`<a\\b(?=[^>]*href="${pathname}")(?=[^>]*aria-current="page")[^>]*>\\s*${label}\\s*</a>`),
+      pathname === '/' ? /<a class="brand" href="\/" aria-current="page"/ : new RegExp(`<a\\b(?=[^>]*href="${pathname}")(?=[^>]*aria-current="page")[^>]*>\\s*${label}\\s*</a>`),
       `${pathname} must mark ${label} as the current global navigation link`
     );
   }
@@ -541,7 +541,7 @@ test('serves the complete offline site and nine focused guide pages with shared 
     assert.equal((combinedHtml.match(new RegExp(`\\sid="${id}"`, 'g')) || []).length, 1, `${id} content must live on only one page`);
   }
   for (const [pathname, html] of htmlByPath) {
-    assert.equal((html.match(/class="site-nav-link"/g) || []).length, pages.length);
+    assert.equal((html.match(/class="site-nav-link"/g) || []).length, pages.length - 1);
     for (const [, href] of html.matchAll(/href="(\/[^"?#]*(?:#[^"]*)?)"/g)) {
       const [targetPath, hash] = href.split('#');
       if (!targetPath.endsWith('.html') && targetPath !== '/') continue;

@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="海南大学 2027 计算机 408 考研全年时间轴：15 个里程碑与 10 项阶段清单。">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#073136">
   <title>全年时间轴｜海南大学 2027 计算机 408 考研导航</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23073136'/%3E%3Ccircle cx='8' cy='8' r='5.6' fill='none' stroke='%23a8eadc' stroke-width='1.1' opacity='.55'/%3E%3Cpath d='M8 2.4L10.1 8L8 13.6L5.9 8Z' fill='%23e06a43'/%3E%3Ccircle cx='8' cy='8' r='1.3' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
   <script src="/guide-core.js" defer></script>
   <script src="/guide-dom.js" defer></script>
@@ -17,19 +18,32 @@
   <a class="skip-link" href="#main-content">跳到主要内容</a>
   <header class="site-header" id="top">
     <nav class="site-nav" aria-label="站点导航">
-      <a class="brand" href="/" aria-label="海南大学 2027 考研导航首页"><span class="brand-mark" aria-hidden="true">HNU</span><span><strong>2027 考研导航</strong><small>计算机 · 408</small></span></a>
-      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle><span aria-hidden="true">☰</span><span>导航</span></button>
+      <a class="brand" href="/" aria-label="海大 408 考研导航首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".42"/><path d="M8 2.2L10.2 8L8 13.8L5.8 8Z" fill="#d9653b"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/></svg></span><span class="brand-copy"><strong>海大 408 考研导航</strong><small class="brand-coords">20°03′N 110°19′E · 10589 / 812</small></span></a>
+      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle>菜单</button>
       <div class="site-nav-menu" id="site-nav-menu" data-site-nav-menu>
-        <a class="site-nav-link" href="/">首页</a>
-        <a class="site-nav-link" href="/programs.html">专业选择</a>
-        <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+        <details class="nav-group">
+          <summary>专业与分数</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/programs.html">专业选择</a>
+            <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+          </div>
+        </details>
         <a class="site-nav-link" href="/preparation.html">初复试备考</a>
-        <a class="site-nav-link" href="/timeline.html" aria-current="page">全年时间轴</a>
-        <a class="site-nav-link" href="/application.html">报名流程</a>
-        <a class="site-nav-link" href="/materials.html">材料清单</a>
-        <a class="site-nav-link" href="/updates.html">官方动态</a>
-        <a class="site-nav-link" href="/sources.html">官方信源</a>
-        <button class="button button-ghost" type="button" data-print>打印本页</button>
+        <details class="nav-group">
+          <summary>报考指南</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/timeline.html" aria-current="page">全年时间轴</a>
+            <a class="site-nav-link" href="/application.html">报名流程</a>
+            <a class="site-nav-link" href="/materials.html">材料清单</a>
+          </div>
+        </details>
+        <details class="nav-group">
+          <summary>官方信息</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/updates.html">官方动态</a>
+            <a class="site-nav-link" href="/sources.html">官方信源</a>
+          </div>
+        </details>
       </div>
     </nav>
     <div class="page-hero">
@@ -46,63 +60,63 @@
         <div class="section-heading"><div><p class="section-index">01 / 全年时间轴</p><h2>什么时候做什么，<br>沿着时间走</h2></div><p>全国日程已按<a href="https://yz.chsi.com.cn/kyzx/jybzc/202609/20260924/2293971512.html" target="_blank" rel="noopener noreferrer">教育部 2027 招考安排（2026-09-24）</a>核对（<time data-review-date="national" datetime="2026-09-30">2026-09-30</time>）。标注“已公布”的日期用于今年报考；其余预计窗口只供规划，不代表官方截止时间。</p></div>
         <div class="timeline-toolbar" role="group" aria-label="筛选时间轴"><button type="button" data-filter="all" aria-pressed="true">全部节点</button><button type="button" data-filter="apply" aria-pressed="false">报名申请</button><button type="button" data-filter="exam" aria-pressed="false">初试</button><button type="button" data-filter="post" aria-pressed="false">复试录取</button></div>
         <div class="timeline-list">
-          <article class="timeline-item" data-milestone-id="verify" data-category="apply" data-label="锁定专业基线" data-action="按 408 推进一轮复习，并核对 2027 正式目录">
+          <article class="timeline-item" id="stage-verify" data-milestone-id="verify" data-category="apply" data-label="锁定专业基线" data-action="按 408 推进一轮复习，并核对 2027 正式目录">
             <div class="timeline-date"><strong>预计 7月—9月中</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>锁定目标，完成基础轮复习</h3><p>在 081200、085404、085405 中选一条主线。数学与 408 是主投入，英语保持真题阅读；2027 目录现已发布，使用旧目录制定计划的考生应核对今年的科目、人数与报考限制。</p><ul><li>408：数据结构、计组、操作系统、计算机网络完成基础轮</li><li>数学：按数一/数二范围推进，别混用考试范围</li><li>建立海南大学研究生院与计算机学院公告书签</li></ul><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-baseline" type="checkbox">已建立主目标与备选目标</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="directory" data-category="apply" data-label="招生目录与报考资格核对" data-action="逐字段核对专业、院系、科目、备注与计划">
+          <article class="timeline-item" id="stage-directory" data-milestone-id="directory" data-category="apply" data-label="招生目录与报考资格核对" data-action="逐字段核对专业、院系、科目、备注与计划">
             <div class="timeline-date"><strong>2026年9月29日</strong><span class="tag tag-confirmed">目录已发布</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>下载 2027 专业目录，核对报考资格</h3><p><a href="https://gs.hainanu.edu.cn/info/1024/9002.htm" target="_blank" rel="noopener noreferrer">2027 官方目录</a>第 8 页列出三个目标专业，均不招收同等学力考生。逐项核对院系、专业代码、研究方向、学习方式、含推免拟招生人数、初复试科目与备注，并阅读 <a href="https://gs.hainanu.edu.cn/info/1024/9032.htm" target="_blank" rel="noopener noreferrer">10 月 2 日发布的 2027 招生简章</a>。此处日期为目录发布日期，非考生办理截止日。</p><div class="field-strip"><span>10589 海南大学 <small>2027 招生简章</small></span><span>812 计算机学院 <small>2027 目录</small></span><span>第四科 408</span></div><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-directory" type="checkbox">已保存 2027 官方章程与专业目录</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="consultation" data-category="apply">
+          <article class="timeline-item" id="stage-consultation" data-milestone-id="consultation" data-category="apply">
             <div class="timeline-date"><strong>2026年9月26—29日</strong><span class="tag tag-confirmed">已公布</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>研招咨询：把不确定的报考问题问清楚</h3><p>通过<a href="https://yz.chsi.com.cn/zxdy/" target="_blank" rel="noopener noreferrer">研招网在线咨询</a>向招生单位核对专业限制、考试科目与报考要求。具体答疑时段以单位安排为准，保存回复并以正式章程、目录为准。</p></div>
           </article>
-          <article class="timeline-item" data-milestone-id="preapply" data-category="apply" data-label="网上预报名" data-action="完成一次全流程填报并下载报名信息表">
+          <article class="timeline-item" id="stage-preapply" data-milestone-id="preapply" data-category="apply" data-label="网上预报名" data-action="完成一次全流程填报并下载报名信息表">
             <div class="timeline-date"><strong>2026年10月9—12日</strong><span class="tag tag-confirmed">已公布 · 每日 9:00—22:00</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>能预报名就尽量预报名，先占用一次纠错机会</h3><p>预报名成功且信息、缴费均有效，通常无需正式报名阶段重复操作。生成报名号后，立刻截图、下载报名信息表并逐字段复查。</p><p class="inline-warning"><strong>注意：</strong>是否允许往届生预报名、哪些省份开放，以报考点所在省当年公告为准。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-preapply" type="checkbox">已完成预报名并留存报名号</label><button class="task-skip" type="button" data-skip-check="stage-preapply" aria-label="预报名不适用或恢复" aria-pressed="false" hidden>此项不适用</button><p class="task-option-note">未参加预报名可设为不适用，仍须按时完成正式报名。</p></div>
           </article>
-          <article class="timeline-item" data-milestone-id="apply" data-category="apply" data-label="全国网上报名" data-action="确认唯一有效报名信息并完成缴费">
+          <article class="timeline-item" id="stage-apply" data-milestone-id="apply" data-category="apply" data-label="全国网上报名" data-action="确认唯一有效报名信息并完成缴费">
             <div class="timeline-date"><strong>2026年10月15—24日</strong><span class="tag tag-confirmed">已公布 · 每日 9:00—22:00</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>正式报名截止前，只保留一条有效信息</h3><p>核对姓名证件、学历学籍、报考单位、院系、专业、研究方向、学习方式、考试科目、专项计划、就业方式和报考点。需要修改关键字段时，按系统规则取消并重报，别留多条悬而未决。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-apply" type="checkbox">已确认唯一有效信息且缴费成功</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="confirm" data-category="apply" data-label="材料核验与补交" data-action="报名时提交材料，补交时限按省级机构和报考点公告执行">
+          <article class="timeline-item" id="stage-confirm" data-milestone-id="confirm" data-category="apply" data-label="材料核验与补交" data-action="报名时提交材料，补交时限按省级机构和报考点公告执行">
             <div class="timeline-date"><strong>报名时一并提交材料</strong><span class="tag tag-confirmed">4603 审核安排已公布</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>报名与确认一体化，提交后继续跟踪审核</h3><p>2027 研考在填写报考信息时一并提交核验材料，并通过学信网 APP 在线拍摄、上传报名照片。招生单位和报考点审核后确定考试资格；材料不符合要求时，按当地规定的补交时限及时处理。</p><p><strong>报考海南大学且学历（学籍）网上校验未通过：</strong>须按<a href="https://gs.hainanu.edu.cn/info/1024/9032.htm" target="_blank" rel="noopener noreferrer">2027 招生简章</a>，在 <time datetime="2026-10-20">2026 年 10 月 20 日前</time>将证明发送至 hdyzb@hainanu.edu.cn。</p><p><strong>仅海甸校区 4603 报考点：</strong>集中审核为 2026 年 10 月 26—31 日，补交须在 <time datetime="2026-10-31T12:00:00+08:00">10 月 31 日 12:00 前（北京时间）</time>完成。见<a href="https://gs.hainanu.edu.cn/info/1019/9042.htm" target="_blank" rel="noopener noreferrer">报考点公告</a>；其他报考点另查公告。上述安排于 <time data-review-date="registration" datetime="2026-10-19">2026-10-19</time> 核对。</p><p class="inline-warning"><strong>注意：</strong>没有统一的“10月底—11月中确认窗口”，不要等到报名截止后才准备材料，也不要把“已提交”当作“审核通过”。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-confirm" type="checkbox">已确认材料核验结果并处理补交要求</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="ticket" data-category="exam" data-label="下载准考证" data-action="打印多份并完成考点路线踩点">
+          <article class="timeline-item" id="stage-ticket" data-milestone-id="ticket" data-category="exam" data-label="下载准考证" data-action="打印多份并完成考点路线踩点">
             <div class="timeline-date"><strong>预计考前约 10 天</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>准考证、住宿、路线一次处理完</h3><p>A4 白纸打印，正反两面使用期间不得涂改或书写。保存 PDF 到手机、云盘和本地；核对考点而不是只看“报考点”，提前确认交通、入场时间和文具要求。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-ticket" type="checkbox">已备份准考证并完成踩点方案</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="exam" data-category="exam" data-label="全国硕士研究生初试" data-action="按准考证时间参加政治、英语、数学与 408">
+          <article class="timeline-item" id="stage-exam" data-milestone-id="exam" data-category="exam" data-label="全国硕士研究生初试" data-action="按准考证时间参加政治、英语、数学与 408">
             <div class="timeline-date"><strong>2026年12月19—20日</strong><span class="tag tag-confirmed">已公布</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>初试：两天、四科、500 分</h3><div class="exam-days"><div><span>DAY 01</span><strong>上午 政治</strong><strong>下午 英语</strong></div><div><span>DAY 02</span><strong>上午 数学</strong><strong>下午 408</strong></div></div><p>初试日期已由教育部公布；具体场次、考点和要求按准考证及报考点通知执行。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-exam-logistics" type="checkbox">已建立考前证件与后勤清单</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="score" data-category="post" data-label="初试成绩查询" data-action="查分、保存成绩单并决定复试/调剂策略">
+          <article class="timeline-item" id="stage-score" data-milestone-id="score" data-category="post" data-label="初试成绩查询" data-action="查分、保存成绩单并决定复试/调剂策略">
             <div class="timeline-date"><strong>预计 2027年2月下旬</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>查分后不要空等国家线</h3><p>保存成绩截图，检查是否需要在规定时间内申请成绩复核。结合上一年复试名单、招生计划变化做区间判断，同时开始复试科目和材料准备。</p></div>
           </article>
-          <article class="timeline-item" data-milestone-id="line" data-category="post" data-label="国家线与复试名单" data-action="核对 B 类国家线和学院复试要求">
+          <article class="timeline-item" id="stage-line" data-milestone-id="line" data-category="post" data-label="国家线与复试名单" data-action="核对 B 类国家线和学院复试要求">
             <div class="timeline-date"><strong>预计 2027年3月</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>海南属于 B 类地区，但过国家线不等于进复试</h3><p>先看 B 类国家线，再看海南大学与计算机学院公布的复试名单、差额比例和专业要求。学院会结合招生计划与生源确定进入复试的考生范围。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-retest-material" type="checkbox">已提前备齐复试资格审查材料</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="retest" data-category="post" data-label="复试" data-action="完成资格审查、专业考核与面试">
+          <article class="timeline-item" id="stage-retest" data-milestone-id="retest" data-category="post" data-label="复试" data-action="完成资格审查、专业考核与面试">
             <div class="timeline-date"><strong>预计 3月下旬—4月</strong><span class="tag tag-reference">2026 参考</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>复试准备应从初试结束后就开始</h3><p>2026 计算机学院采用线下“上机考核 + 面试”，上机科目为《数据库与软件工程综合》（含英语水平测试）。这不等于 2027 形式已确定，也不要擅自把“上机考核”理解成纯编程机试。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-retest-plan" type="checkbox">已建立数据库、软件工程、英语口语复试计划</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="adjust" data-category="post" data-label="调剂窗口" data-action="需要时通过研招网调剂系统填报并确认通知">
+          <article class="timeline-item" id="stage-adjust" data-milestone-id="adjust" data-category="post" data-label="调剂窗口" data-action="需要时通过研招网调剂系统填报并确认通知">
             <div class="timeline-date"><strong>预计 2027年4月</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>调剂是另一条时间线，动作慢会错过通知</h3><p>只通过全国硕士生招生调剂服务系统填报。看清专业范围、初试科目要求、锁定时间；收到复试或待录取通知后，要在对方规定时间内确认。</p></div>
           </article>
-          <article class="timeline-item" data-milestone-id="admit" data-category="post" data-label="拟录取公示" data-action="确认拟录取状态并留意体检、政审要求">
+          <article class="timeline-item" id="stage-admit" data-milestone-id="admit" data-category="post" data-label="拟录取公示" data-action="确认拟录取状态并留意体检、政审要求">
             <div class="timeline-date"><strong>预计 4月中—5月</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>拟录取不是流程结束</h3><p>查看学校统一公示，按学院通知完成体检、政审、定向协议（如适用）等事项。应届生必须在入学前取得国家承认的本科毕业证书。</p></div>
           </article>
-          <article class="timeline-item" data-milestone-id="archive" data-category="post" data-label="调档与通知书" data-action="通过档案保管单位寄送材料并确认通知书地址">
+          <article class="timeline-item" id="stage-archive" data-milestone-id="archive" data-category="post" data-label="调档与通知书" data-action="通过档案保管单位寄送材料并确认通知书地址">
             <div class="timeline-date"><strong>预计 5—7月</strong><span class="tag tag-reference">参考</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>调档必须由档案保管单位按要求寄送</h3><p>2026 海南大学要求非定向考生按期调档，档案由保管单位密封并通过规定渠道寄送，不得本人携带。同步确认录取通知书领取方式、地址和联系电话。</p><label class="timeline-check" data-print-state="未完成"><input class="task-check" data-check-id="stage-archive" type="checkbox">已确认档案去向与通知书地址</label></div>
           </article>
-          <article class="timeline-item" data-milestone-id="enrol" data-category="post" data-label="报到入学" data-action="按录取通知完成报到与资格复核">
+          <article class="timeline-item" id="stage-enrol" data-milestone-id="enrol" data-category="post" data-label="报到入学" data-action="按录取通知完成报到与资格复核">
             <div class="timeline-date"><strong>预计 2027年9月</strong><span class="tag tag-expected">预计</span></div><div class="timeline-marker" aria-hidden="true"><span></span></div>
             <div class="timeline-body"><h3>带齐原件，完成入学资格复核</h3><p>按录取通知书与新生须知准备身份证、学历学位材料、党团关系、户口迁移（自愿或按政策）、照片和缴费事项。</p></div>
           </article>

@@ -345,15 +345,15 @@
 
     _collectElements() {
       const root = this._root;
-      this._statusTitle = root.querySelector('#live-status-title');
-      this._statusDetail = root.querySelector('#live-status-detail');
+      this._statusTitle = root.querySelector('[data-notice="live-status-title"]');
+      this._statusDetail = root.querySelector('[data-notice="live-status-detail"]');
       this._lastSuccess = root.querySelector('#live-last-success');
       this._freshness = root.querySelector('#live-freshness');
       this._nextRefresh = root.querySelector('#live-next-refresh');
       this._sourceCount = root.querySelector('#live-source-count');
-      this._newCount = root.querySelector('#live-new-count');
+      this._newCount = root.querySelector('[data-notice="live-new-count"]');
       this._sourceHealth = root.querySelector('#live-source-health');
-      this._updatesList = root.querySelector('#official-updates-list');
+      this._updatesList = root.querySelector('[data-notice="official-updates-list"]');
       this._previousPageButton = root.querySelector('#updates-previous');
       this._nextPageButton = root.querySelector('#updates-next');
       this._pageStatus = root.querySelector('#updates-page-status');
@@ -505,21 +505,25 @@
       return rendered;
     }
 
-    _renderUpdates(displayUpdates) {
+    _renderUpdates(displayUpdates, animate) {
       if (!this._updatesList) return;
       const displayNewIds = new Set(displayUpdates.filter((update) => update.isNew).map((update) => update.id));
       const filters = { year: this._yearFilter?.value || 'all', category: this._categoryFilter?.value || 'all' };
       const selection = selectUpdatesForDisplay(displayUpdates, displayNewIds, new Set(), this._updateView, filters);
       const renderedUpdates = this._selectPage(selection);
       const renderedNewIds = selection.newIds.filter((id) => renderedUpdates.some((update) => update.id === id));
-      const listRenderKey = createUpdatesSnapshotKey({
-        updateView: this._updateView,
-        filters,
-        updates: renderedUpdates,
-        newIds: renderedNewIds
-      });
+      const listRenderKey = createUpdatesSnapshotKey(renderedUpdates.length
+        ? { updates: renderedUpdates, newIds: renderedNewIds }
+        : { updateView: this._updateView, filters });
       if (listRenderKey === this._renderedUpdatesKey) return;
       this._renderedUpdatesKey = listRenderKey;
+      this._listAnimation?.cancel();
+      if (animate && window.matchMedia?.('screen and (prefers-reduced-motion: no-preference)').matches) {
+        this._listAnimation = this._updatesList.animate?.(
+          [{ opacity: .55, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 180, easing: 'ease-out' }
+        );
+      }
       this._updatesList.replaceChildren();
       if (!renderedUpdates.length) {
         this._renderEmptyList(filters);
@@ -670,7 +674,7 @@
       }
     }
 
-    _renderCurrentUpdates() {
+    _renderCurrentUpdates(animate = false) {
       if (!this._latestPayload) return;
       const unseenIds = new Set(getUnseenUpdates(this._latestPayload.updates, this._unseenBaselineAt).map((update) => update.id));
       const displayUpdates = aggregateUpdatesForDisplay(this._latestPayload.updates, unseenIds, this._acknowledgedIds);
@@ -680,13 +684,13 @@
         this._newCount.textContent = unacknowledgedCount ? `${unacknowledgedCount} 条新收录` : '';
       }
       // Local read-state changes must not overwrite the latest connection status.
-      this._renderUpdates(displayUpdates);
+      this._renderUpdates(displayUpdates, animate);
     }
 
     _changePage(offset) {
       if (!this._latestPayload) return;
       this._updatesPage = Math.max(1, Math.min(this._updatesPageCount, this._updatesPage + offset));
-      this._renderCurrentUpdates();
+      this._renderCurrentUpdates(true);
       this._updatesList?.focus();
     }
 
@@ -695,8 +699,7 @@
       getUnseenUpdates(this._latestPayload.updates, this._unseenBaselineAt)
         .forEach((update) => this._acknowledgedIds.add(update.id));
       this._syncUnseenBaseline(this._latestPayload.fetchedAt || this._latestPayload.lastSuccessAt, true);
-      this._renderedUpdatesKey = null;
-      this._renderCurrentUpdates();
+      this._renderCurrentUpdates(true);
     }
 
     _bindControls() {
@@ -705,7 +708,7 @@
       this._nextPageButton?.addEventListener('click', () => this._changePage(1));
       [this._yearFilter, this._categoryFilter].forEach((select) => select?.addEventListener('change', () => {
         this._updatesPage = 1;
-        this._renderCurrentUpdates();
+        this._renderCurrentUpdates(true);
       }));
       this._filterButtons.forEach((button) => {
         button.addEventListener('click', () => {
@@ -714,7 +717,7 @@
           this._filterButtons.forEach((candidate) => {
             candidate.setAttribute('aria-pressed', String(candidate === button));
           });
-          this._renderCurrentUpdates();
+          this._renderCurrentUpdates(true);
         });
       });
       this._acknowledgeButton?.addEventListener('click', () => this._acknowledgeAll());
@@ -759,8 +762,8 @@
   }
 
   function initOfficialUpdates(root = document) {
-    const consoleElement = root.querySelector('#live-updates-console');
-    const refreshButton = root.querySelector('#refresh-official-updates');
+    const consoleElement = root.querySelector('[data-notice="live-updates-console"]');
+    const refreshButton = root.querySelector('[data-notice="refresh-official-updates"]');
     if (!consoleElement || !refreshButton) return;
     new OfficialUpdatesPanel(root, consoleElement, refreshButton).start();
   }

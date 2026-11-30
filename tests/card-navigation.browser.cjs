@@ -14,7 +14,7 @@ const snapshot = { status: 'fresh', lastSuccessAt: new Date().toISOString(), sou
 const server = createHttpServer({ siteRoot: root, updateService: { getSnapshot: () => snapshot, refresh: async () => snapshot } });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hnu-cards-'));
 let child, childClosed, ws, session, id = 0;
-const pending = new Map(), errors = [], report = [];
+const pending = new Map(), errors = [], netErrors = [], report = [];
 function send(method, params = {}, scoped = true) {
   return new Promise((resolve, reject) => {
     const requestId = ++id;
@@ -62,7 +62,7 @@ async function assertContentFits(label) {
 }
 async function key(value) {
   const windowsVirtualKeyCode = { Escape: 27, Tab: 9, ArrowRight: 39, Enter: 13, ArrowDown: 40, ArrowUp: 38, Home: 36, End: 35 }[value];
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: value, code: value, windowsVirtualKeyCode });
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: value, code: value, windowsVirtualKeyCode, ...(value === 'Enter' ? { text: '\r' } : {}) });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: value, code: value, windowsVirtualKeyCode });
 }
 (async () => {
@@ -92,6 +92,9 @@ async function key(value) {
   ws.onmessage = event => {
     const data = JSON.parse(event.data);
     if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails);
+    if (data.method === 'Network.responseReceived' && data.params.response.status >= 400) {
+      netErrors.push(`${data.params.response.status} ${data.params.response.url}`);
+    }
     const task = pending.get(data.id);
     if (!task) return;
     pending.delete(data.id); clearTimeout(task.timer);
@@ -99,50 +102,158 @@ async function key(value) {
   };
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }, false);
   session = (await send('Target.attachToTarget', { targetId, flatten: true }, false)).sessionId;
-  await send('Page.enable'); await send('Runtime.enable');
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
   const base = `http://127.0.0.1:${server.address().port}`;
-  // CSS-only reordering made mobile keyboard navigation jump below the task
-  // card and then back up. Check real Tab navigation as well as reading order.
-  for (const width of [390, 640, 641, 1440]) {
-    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+  for (const [width, height] of [[320, 740], [390, 844], [768, 900], [1000, 900], [1440, 900]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: base + '/' });
     await until(`document.readyState === 'complete' && document.querySelector('.guide-dialog')`);
-    const narrow = width <= 640;
-    const first = narrow ? '.status-panel' : '.hero-copy';
-    const second = narrow ? '.hero-copy' : '.status-panel';
-    assert.equal(await evaluate(`document.querySelector('.hero-shell').firstElementChild.matches('${first}')`), true,
-      `reading order must match the layout at ${width}px`);
-    await evaluate(`document.querySelector('${first} a').focus()`);
+    assert.equal(await evaluate(`document.querySelector('#current-task-link').getBoundingClientRect().bottom <= innerHeight`), true);
+    assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true);
+    assert.equal(await evaluate(`document.querySelectorAll('.voyage-stop').length === 5 && document.querySelectorAll('.voyage-stop[data-voyage-state]').length === 5`), true);
+    await until(`document.querySelectorAll('.home-notices .official-update-link').length === 3`);
+    await evaluate(`document.querySelector('#current-task-link').focus()`);
     await key('Tab');
-    assert.equal(await evaluate(`document.activeElement.matches('${narrow ? '#reset-progress' : '.hero-actions a:last-child'}')`), true);
-    await key('Tab');
-    assert.equal(await evaluate(`document.activeElement === document.querySelector('${second} a')`), true,
-      `Tab must continue into the next visible group at ${width}px`);
-    if (narrow) {
-      await evaluate(`document.querySelector('[data-site-nav-toggle]').focus()`);
+    assert.equal(await evaluate(`document.activeElement.matches('.home-secondary')`), true);
+    if (width === 390) {
+      const motion = await evaluate(`(async () => {
+        const menu = document.querySelector('[data-site-nav-menu]');
+        const toggle = document.querySelector('[data-site-nav-toggle]');
+        const height = () => menu.getBoundingClientRect().height;
+        async function settle() {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          await Promise.all(menu.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+        }
+        function midpoint() {
+          toggle.click();
+          for (const animation of menu.getAnimations()) {
+            animation.pause();
+            animation.currentTime = animation.effect.getTiming().duration / 2;
+          }
+          return { height: height(), visible: getComputedStyle(menu).visibility === 'visible' };
+        }
+        await settle();
+        const closed = height();
+        const opening = midpoint();
+        for (const animation of menu.getAnimations()) animation.play();
+        await settle();
+        const expanded = height();
+        const closing = midpoint();
+        toggle.click();
+        const reversed = height();
+        await settle();
+        const reopened = height();
+        toggle.click();
+        await settle();
+        return { closed, opening, expanded, closing, reversed, reopened, final: height(),
+          ariaExpanded: toggle.getAttribute('aria-expanded') };
+      })()`);
+      assert.ok(motion.expanded > motion.closed + 40, 'opening the mobile menu must expose its links');
+      for (const sample of [motion.opening, motion.closing]) {
+        assert.ok(sample.visible && sample.height > motion.closed + 1 && sample.height < motion.expanded - 1,
+          `menu must be visible at an intermediate height during each transition: ${JSON.stringify(motion)}`);
+      }
+      assert.ok(Math.abs(motion.reversed - motion.closing.height) < 2, 'reopening must resume at the current height');
+      assert.equal(motion.reopened, motion.expanded);
+      assert.equal(motion.final, motion.closed);
+      assert.equal(motion.ariaExpanded, 'false');
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      const direct = await evaluate(`(() => {
+        const menu = document.querySelector('[data-site-nav-menu]');
+        const toggle = document.querySelector('[data-site-nav-toggle]');
+        function toggleAndMeasure() {
+          toggle.click();
+          return { visible: menu.getBoundingClientRect().height > 1,
+            moving: menu.getAnimations().some(animation => animation.effect.getTiming().duration > 1) };
+        }
+        return [toggleAndMeasure(), toggleAndMeasure()];
+      })()`);
+      assert.deepEqual(direct, [{ visible: true, moving: false }, { visible: false, moving: false }]);
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    }
+    if (width >= 901) {
+      const navRow = await evaluate(`(() => {
+        const brand = document.querySelector('.brand').getBoundingClientRect();
+        const menu = document.querySelector('.site-nav-menu').getBoundingClientRect();
+        const items = Array.from(document.querySelectorAll('.site-nav-menu > *')).map(el => el.getBoundingClientRect());
+        return {
+          singleRowNav: Math.abs(menu.top - brand.top) < 18 && menu.left >= brand.right - 2,
+          itemsSingleRow: items.length === 4 && items.every(r => Math.abs(r.top - items[0].top) < 6) && items[3].right <= innerWidth
+        };
+      })()`);
+      assert.deepEqual(navRow, { singleRowNav: true, itemsSingleRow: true },
+        `desktop navigation must stay on one horizontal row at ${width}px`);
+    }
+    if (width >= 961) {
+      const heroDeck = await evaluate(`(() => {
+        const copy = document.querySelector('.home-hero-copy').getBoundingClientRect();
+        const card = document.querySelector('.voyage-card').getBoundingClientRect();
+        return { splitColumns: card.left >= copy.right - 4, topAligned: Math.abs(card.top - copy.top) < 120 };
+      })()`);
+      assert.deepEqual(heroDeck, { splitColumns: true, topAligned: true },
+        `desktop hero must balance action column and voyage instrument side-by-side at ${width}px`);
+    }
+    if (width === 1440) {
+      const readabilityAndLayout = await evaluate(`(() => {
+        function parseRgb(str) {
+          const m = str && str.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?\\)/);
+          return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])] : [255, 255, 255, 1];
+        }
+        function effectiveBg(el) {
+          for (let cur = el; cur; cur = cur.parentElement) {
+            const c = parseRgb(getComputedStyle(cur).backgroundColor);
+            if (c[3] > 0.9) return c;
+          }
+          return [255, 255, 255, 1];
+        }
+        function luminance([r, g, b]) {
+          const chan = v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+          return 0.2126 * chan(r) + 0.7152 * chan(g) + 0.0722 * chan(b);
+        }
+        function contrast(el) {
+          const l1 = luminance(parseRgb(getComputedStyle(el).color));
+          const l2 = luminance(effectiveBg(el));
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        }
+        const scoreDesc = document.querySelector('.reference-card:last-child .reference-body p');
+        const taskSpans = Array.from(document.querySelectorAll('.home-task-links .task-link > span'));
+        const links = Array.from(document.querySelectorAll('.home-section-links .home-inline'));
+        const footerP = document.querySelector('.site-footer p');
+        const printBtn = document.querySelector('.site-footer .button-secondary');
+        const topLink = document.querySelector('.site-footer .text-link');
+        const btnRect = printBtn.getBoundingClientRect();
+        const linkRect = topLink.getBoundingClientRect();
+        return {
+          scoreDescContrastOk: Boolean(scoreDesc && contrast(scoreDesc) >= 4.5),
+          taskSpansHorizontal: taskSpans.length === 4 && taskSpans.every(span => {
+            const rect = span.getBoundingClientRect();
+            const cardRect = span.closest('.task-link').getBoundingClientRect();
+            return rect.width > 80 && rect.height < 36 && rect.bottom <= cardRect.bottom + 1 && contrast(span) >= 4.5;
+          }),
+          sectionPillsContrastOk: links.length === 2 && links.every(link => contrast(link) >= 4.5),
+          footerContrastOk: contrast(footerP) >= 4.5 && contrast(printBtn) >= 4.5 && contrast(topLink) >= 4.5,
+          actionsUnwrapped: btnRect.height <= 54 && linkRect.height <= 54 && linkRect.left >= btnRect.right
+        };
+      })()`);
+      assert.deepEqual(readabilityAndLayout, {
+        scoreDescContrastOk: true,
+        taskSpansHorizontal: true,
+        sectionPillsContrastOk: true,
+        footerContrastOk: true,
+        actionsUnwrapped: true
+      }, 'below-fold cards and footer must meet WCAG contrast and horizontal geometry');
+      await evaluate(`document.querySelector('.nav-group summary').focus()`);
+      await key('Enter');
+      await until(`document.querySelector('.nav-group').open`);
+      assert.equal(await evaluate(`document.querySelector('.nav-group[open] .nav-links').getAnimations().some(a => a.animationName === 'nav-drop')`), true,
+        'opening a desktop nav disclosure must trigger nav-drop animation');
       await key('Tab');
-      assert.equal(await evaluate(`document.activeElement === document.querySelector('.stage-actions a')`), true,
-        'the collapsed mobile navigation must lead directly to the task card');
+      assert.equal(await evaluate(`document.activeElement === document.querySelector('.nav-group a')`), true);
+      await key('Escape');
+      assert.equal(await evaluate(`document.querySelector('.nav-group').open`), false);
+      assert.equal(await evaluate(`document.activeElement.matches('.nav-group summary')`), true);
     }
   }
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 650, deviceScaleFactor: 1, mobile: false });
-  const cardOpacities = await evaluate(`(async () => {
-    const card = document.querySelector('.page-map-card:last-child');
-    const top = card.offsetTop + card.offsetParent.getBoundingClientRect().top + scrollY;
-    const start = top - innerHeight + card.offsetHeight * .2;
-    const samples = [];
-    for (const y of [start, start + card.offsetHeight, start]) {
-      scrollTo({ top: y, behavior: 'instant' });
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      samples.push(Number(getComputedStyle(card).opacity));
-    }
-    return samples;
-  })()`);
-  assert.ok(cardOpacities[0] < .85 && cardOpacities[1] > .99 && Math.abs(cardOpacities[2] - cardOpacities[0]) < .02,
-    `scrolling into and back out of view must scrub the card reveal: ${cardOpacities}`);
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  assert.equal(await evaluate(`getComputedStyle(document.querySelector('.page-map-card:last-child')).opacity`), '1');
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   for (const width of [390, 1440]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
     const distance = await evaluate(`(async () => {
@@ -164,25 +275,16 @@ async function key(value) {
     await close();
     await evaluate(`window.scrollTo({ top: 0, behavior: 'instant' })`);
   }
-  // Crossing the breakpoint must preserve focus in either group and keep the
-  // same dashboard nodes (and their event listeners), including with a card open.
-  for (const selector of ['.stage-actions a', '#reset-progress', '.hero-actions a:first-child', '.hero-actions a:last-child']) {
-    await evaluate(`document.querySelector('${selector}').focus(); window.savedTaskPanel = document.querySelector('.status-panel')`);
-    for (const width of [390, 1440]) {
-      await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
-      assert.equal(await evaluate(`document.activeElement.matches('${selector}')`), true, `resize must retain focus on ${selector}`);
-      assert.equal(await evaluate(`document.querySelector('.status-panel') === window.savedTaskPanel`), true);
-      assert.equal(await evaluate(`document.querySelector('.hero-shell').firstElementChild.matches('${width <= 640 ? '.status-panel' : '.hero-copy'}')`), true);
-    }
+  await evaluate(`document.querySelector('#current-task-link').click()`);
+  await until(`document.querySelector('.guide-dialog[open] .guide-panel')`);
+  const currentTaskUrl = await evaluate(`document.querySelector('#current-task-link').href`);
+  if (currentTaskUrl.includes('#stage-')) {
+    await until(`document.querySelector('.guide-panel .timeline-detail:not([hidden])')`);
   }
-  await evaluate(`document.querySelector('.hero-actions a:last-child').focus(); document.activeElement.click()`);
-  await until(`document.querySelector('.guide-dialog[open] .guide-panel[data-page="materials"]')`);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
-  await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
-  assert.equal(await evaluate(`document.activeElement.closest('.guide-dialog') !== null`), true, 'resizing must not steal dialog focus');
+  assert.equal(await evaluate(`document.activeElement.closest('.guide-dialog') !== null`), true);
   await close();
-  assert.equal(await evaluate(`document.activeElement.matches('.hero-actions a:last-child')`), true, 'closing must restore focus to the moved opener');
+  assert.equal(await evaluate(`document.activeElement.id`), 'current-task-link');
   await evaluate(`document.querySelector('[data-site-nav-toggle]').click(); document.querySelector('[data-site-nav-menu] a[href="/programs.html"]').click()`);
   await until(`document.querySelector('.guide-dialog[open] .guide-panel[data-page="programs"]')`);
   assert.equal(await evaluate(`document.querySelector('[data-site-nav-toggle]').getAttribute('aria-expanded')`), 'false', 'activating a mobile nav link must collapse the mobile menu');
@@ -240,6 +342,61 @@ async function key(value) {
   const reducedAnimations = await evaluate(`document.querySelector('.reading-panes').getAnimations({subtree:true}).filter(animation => animation.playState === 'running' && animation.effect.getTiming().duration > 1).map(animation => ({ name: animation.animationName || animation.transitionProperty || 'layout', duration: animation.effect.getTiming().duration }))`);
   assert.deepEqual(reducedAnimations, [], 'reduced motion must switch content immediately');
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  const paneSlide = await evaluate(`(() => {
+    const tabs = document.querySelectorAll('[role="tab"]');
+    function startOffset(tabIndex) {
+      tabs[tabIndex].click();
+      const pane = document.querySelector('.reading-pane:not([hidden])');
+      const anim = pane.getAnimations().find(a => a.animationName === 'pane-in');
+      if (!anim) return 0;
+      anim.pause();
+      anim.currentTime = 0;
+      const x = new DOMMatrixReadOnly(getComputedStyle(pane).transform).m41;
+      anim.play();
+      return x;
+    }
+    const forwardX = startOffset(2);
+    const backwardX = startOffset(0);
+    return { forwardPositive: forwardX > 4, backwardNegative: backwardX < -4 };
+  })()`);
+  assert.deepEqual(paneSlide, { forwardPositive: true, backwardNegative: true },
+    'pane-in must slide from right on forward selection and from left on backward selection');
+
+  await send('Page.navigate', { url: base + '/timeline.html' });
+  await until(`document.readyState === 'complete' && document.querySelector('[data-filter="exam"]')`);
+  const timelineMotion = await evaluate(`(async () => {
+    const list = document.querySelector('.timeline-list');
+    const before = list.getBoundingClientRect().height;
+    document.querySelector('[data-filter="exam"]').click();
+    const visibleItems = Array.from(list.querySelectorAll('.timeline-item:not([hidden])'));
+    const listAnim = list.getAnimations().find(a => a.effect.getKeyframes().some(k => 'height' in k));
+    const itemDelays = visibleItems.map(el => el.getAnimations()[0]?.effect.getTiming().delay ?? -1);
+    let midHeight = before;
+    if (listAnim) {
+      listAnim.pause();
+      listAnim.currentTime = 60;
+      midHeight = list.getBoundingClientRect().height;
+      listAnim.play();
+    }
+    await Promise.all(list.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+    const after = list.getBoundingClientRect().height;
+    return {
+      visibleCount: visibleItems.length,
+      interpolatedHeight: midHeight < before - 5 && midHeight > after + 5,
+      staggeredEntrance: itemDelays.length === 2 && itemDelays[0] === 0 && itemDelays[1] === 28
+    };
+  })()`);
+  assert.deepEqual(timelineMotion, { visibleCount: 2, interpolatedHeight: true, staggeredEntrance: true },
+    'timeline filter must smoothly interpolate container height and stagger visible items in real browser');
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const reducedTimeline = await evaluate(`(() => {
+    const list = document.querySelector('.timeline-list');
+    document.querySelector('[data-filter="all"]').click();
+    return list.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getTiming().duration > 1).length;
+  })()`);
+  assert.equal(reducedTimeline, 0, 'reduced motion must suppress timeline filter animations in real browser');
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+
   await send('Page.navigate', { url: base + '/application.html' });
   await until(`document.readyState === 'complete' && document.querySelector('.step-picker')`);
   const nestedResize = await evaluate(`new Promise(resolve => {
@@ -303,6 +460,16 @@ async function key(value) {
     await open('programs');
     assert.equal(await evaluate('location.pathname'), '/');
     assert.equal(await evaluate(`getComputedStyle(document.documentElement).overflowY`), 'hidden');
+    assert.notEqual(
+      await evaluate(`getComputedStyle(document.querySelector('.guide-panel .subject-row > strong')).backgroundColor`),
+      await evaluate(`getComputedStyle(document.querySelector('.guide-panel .subject-row > strong')).color`),
+      '408 subject badge must keep distinct foreground and background colors'
+    );
+    assert.equal(
+      await evaluate(`Array.from(document.querySelectorAll('.guide-panel .subject-row > span, .guide-panel .subject-row > strong')).every(el => el.getClientRects().length === 1)`),
+      true,
+      `program subject chips must stay single-line without awkward wrapping at ${width}px`
+    );
     await evaluate(`document.querySelector('.guide-panel .task-check').click()`);
     await capture(`programs-${width}`);
     await key('Escape');
@@ -343,6 +510,7 @@ async function key(value) {
         assert.equal(await evaluate(`document.querySelectorAll('.guide-panel .timeline-launch').length`), 15);
         assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.guide-panel .timeline-date')).filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)`), [], `timeline dates and labels must fit their cards at ${width}px`);
         await evaluate(`document.querySelector('.guide-panel [data-filter="exam"]').click(); document.querySelector('.guide-panel .timeline-item:not([hidden]) .timeline-launch').click()`);
+        assert.equal(await evaluate(`document.querySelector('.guide-dialog').scrollWidth <= document.querySelector('.guide-dialog').clientWidth + 1`), true, `timeline filter transition must not introduce horizontal overflow at ${width}px`);
         assert.equal(await evaluate(`document.querySelector('.guide-panel .timeline-detail').hidden`), false);
         await evaluate(`document.querySelector('.guide-panel [data-timeline-back]').click()`);
         assert.equal(await evaluate(`document.querySelector('.guide-panel .timeline-detail').hidden`), true);
@@ -563,6 +731,161 @@ async function key(value) {
   assert.equal(await evaluate(`document.querySelector('.guide-panel .task-check').checked`), true, 'failed writes must not restore stale readable storage');
   assert.equal(await evaluate(`document.querySelector('#progress-count').textContent`), '2 / 21 项');
   await close();
+  // Full-DOM WCAG 2.1 AA contrast (>= 4.5 normal / >= 3.0 large) and WCAG 2.5.8
+  // minimum target size (>= 24x24 CSS px) across all 9 pages, tabs, steps, details, and modal.
+  const scanA11yScript = `(() => {
+    const parseRgba = str => {
+      const m = str && str.match(/[\\d.]+/g);
+      return m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2]), m[3] !== undefined ? Number(m[3]) : 1] : null;
+    };
+    const blend = (fg, bg) => {
+      const a = fg[3] + bg[3] * (1 - fg[3]);
+      return a === 0 ? [255, 255, 255, 0] : [
+        (fg[0] * fg[3] + bg[0] * bg[3] * (1 - fg[3])) / a,
+        (fg[1] * fg[3] + bg[1] * bg[3] * (1 - fg[3])) / a,
+        (fg[2] * fg[3] + bg[2] * bg[3] * (1 - fg[3])) / a, a
+      ];
+    };
+    const relLum = ([r, g, b]) => {
+      const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const effectiveBg = el => {
+      const chain = [];
+      for (let n = el; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
+      let bg = [246, 244, 237, 1];
+      for (let i = chain.length - 1; i >= 0; i--) {
+        const cs = getComputedStyle(chain[i]);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+          const stops = [...cs.backgroundImage.matchAll(/rgba?\\([^)]+\\)/g)].map(m => parseRgba(m[0])).filter(Boolean).filter(s => s[3] > 0.85);
+          if (stops.length) {
+            const fgL = relLum(parseRgba(getComputedStyle(el).color) || [0, 0, 0, 1]);
+            stops.sort((a, b) => relLum(a) - relLum(b));
+            bg = fgL > 0.5 ? stops[stops.length - 1] : stops[0];
+            continue;
+          }
+        }
+        const c = parseRgba(cs.backgroundColor);
+        if (c && c[3] > 0) bg = blend(c, bg);
+      }
+      return bg;
+    };
+    const lowContrast = [], tinyTargets = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('dialog:not([open]), [hidden], details:not([open]) > :not(summary), script, style, svg, .sr-only')) continue;
+      if (el.classList.contains('sr-only')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const ownText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
+      if (ownText && !el.matches(':disabled')) {
+        const bg = effectiveBg(el), rawFg = parseRgba(cs.color);
+        if (rawFg) {
+          const fg = blend(rawFg, bg);
+          const l1 = relLum(fg), l2 = relLum(bg);
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          const size = parseFloat(cs.fontSize), weight = Number(cs.fontWeight) || 400;
+          const minRatio = (size >= 24 || (size >= 18.66 && weight >= 700)) ? 3.0 : 4.5;
+          if (ratio < minRatio) {
+            lowContrast.push({ tag: el.tagName.toLowerCase(), cls: el.className, text: el.textContent.trim().slice(0, 24), ratio: Number(ratio.toFixed(2)), minRatio });
+          }
+        }
+      }
+      if (el.matches('a, button, summary, input, select, [role="tab"]') && !el.matches(':disabled')) {
+        if (el.tagName === 'A' && cs.display === 'inline' && el.closest('p, li:not(.voyage-stop):not(.official-updates-list > li), dd, blockquote')) continue;
+        const hitRect = (el.tagName === 'INPUT' && el.closest('label')) ? el.closest('label').getBoundingClientRect() : r;
+        if (hitRect.width < 24 || hitRect.height < 24) {
+          tinyTargets.push({ tag: el.tagName.toLowerCase(), cls: el.className, w: Math.round(hitRect.width), h: Math.round(hitRect.height) });
+        }
+        if (el.tagName === 'INPUT' && el.type === 'checkbox' && Number(cs.opacity) > 0.5 && (r.width < 18 || r.height < 18)) {
+          tinyTargets.push({ tag: 'visible-checkbox', cls: el.className, w: Math.round(r.width), h: Math.round(r.height) });
+        }
+      }
+    }
+    return { lowContrast, tinyTargets };
+  })()`;
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const a11yPages = ['/', '/programs.html', '/scores.html', '/preparation.html', '/timeline.html', '/application.html', '/materials.html', '/updates.html', '/sources.html'];
+  for (const width of [1440, 390]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: width < 500 ? 844 : 900, deviceScaleFactor: 1, mobile: width < 500 });
+    for (const pagePath of a11yPages) {
+      await send('Page.navigate', { url: base + pagePath });
+      await until(`document.readyState === 'complete'`);
+      if (pagePath === '/' || pagePath === '/updates.html') {
+        await until(`document.querySelectorAll('.official-update-link').length >= 1`);
+      }
+      await evaluate(`localStorage.clear(); window.dispatchEvent(new Event('pageshow')); document.querySelectorAll('main details, .voyage-card details').forEach(d => { d.open = true; })`);
+      const tabCount = await evaluate(`document.querySelectorAll('.reading-tabs [role="tab"]').length`);
+      for (let t = 0; t < Math.max(1, tabCount); t++) {
+        if (tabCount > 0) await evaluate(`document.querySelectorAll('.reading-tabs [role="tab"]')[${t}].click(); document.querySelectorAll('main details').forEach(d => { d.open = true; })`);
+        assert.deepEqual(await evaluate(scanA11yScript), { lowContrast: [], tinyTargets: [] }, `WCAG AA contrast and target size on ${pagePath}@${width} tab ${t}`);
+      }
+      if (pagePath === '/') {
+        await evaluate(`document.querySelector('[data-guide-local="before-apply"]').click()`);
+        await until(`document.querySelector('.guide-dialog[open] .truth-banner')`);
+        assert.deepEqual(await evaluate(scanA11yScript), { lowContrast: [], tinyTargets: [] }, `WCAG AA contrast and target size on before-apply modal @${width}`);
+        await close();
+      }
+      if (pagePath === '/application.html') {
+        await evaluate(`document.querySelectorAll('.reading-tabs [role="tab"]')[1].click()`);
+        for (let s = 0; s < 8; s++) {
+          await evaluate(`document.querySelectorAll('.step-picker button')[${s}].click()`);
+          assert.deepEqual(await evaluate(scanA11yScript), { lowContrast: [], tinyTargets: [] }, `WCAG AA contrast and target size on application step ${s + 1} @${width}`);
+        }
+      }
+      if (pagePath === '/timeline.html') {
+        for (const stageId of ['stage-verify', 'stage-directory', 'stage-confirm', 'stage-exam']) {
+          await evaluate(`document.resetTimeline?.(); document.querySelector('#${stageId} .timeline-launch').click()`);
+          assert.deepEqual(await evaluate(scanA11yScript), { lowContrast: [], tinyTargets: [] }, `WCAG AA contrast and target size on timeline ${stageId} @${width}`);
+        }
+      }
+    }
+  }
+  // 200% text zoom must not push content past the viewport or clip inside cards,
+  // and all disclosure summaries across header and main must keep a visible marker/chevron.
+  for (const [zoomWidth, zoomHeight, isMobile] of [[1440, 900, false], [390, 844, true]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: zoomWidth, height: zoomHeight, deviceScaleFactor: 1, mobile: isMobile });
+    for (const pagePath of a11yPages) {
+      await send('Page.navigate', { url: base + pagePath });
+      await until(`document.readyState === 'complete'`);
+      const zoomed = await evaluate(`(() => {
+        const markerless = Array.from(document.querySelectorAll('details > summary'))
+          .filter(summary => {
+            const cs = getComputedStyle(summary);
+            const after = getComputedStyle(summary, '::after');
+            const hasMarker = cs.display === 'list-item' && cs.listStyleType !== 'none';
+            const hasChevron = after.display !== 'none' && (after.borderRightWidth !== '0px' || after.content.replace(/"|none|normal/g, '').length > 0);
+            return !hasMarker && !hasChevron;
+          })
+          .map(summary => summary.textContent.trim().slice(0, 16));
+        const scorePaddingOk = Array.from(document.querySelectorAll('.score-details'))
+          .every(d => parseFloat(getComputedStyle(d).paddingLeft) >= 16 && parseFloat(getComputedStyle(d).paddingRight) >= 16);
+        document.documentElement.style.fontSize = '200%';
+        const cardClips = [];
+        for (const card of document.querySelectorAll('.voyage-card, .program-card, .reference-card, .home-checklist, .live-updates-console')) {
+          const cr = card.getBoundingClientRect();
+          if (!cr.width) continue;
+          for (const child of card.querySelectorAll('*')) {
+            if (!child.getClientRects().length || child.closest('svg, .sr-only, .score-table-wrap')) continue;
+            const r = child.getBoundingClientRect();
+            if (r.right > cr.right + 2 || r.left < cr.left - 2) {
+              cardClips.push(child.tagName.toLowerCase() + ':' + child.textContent.trim().slice(0, 12));
+            }
+          }
+        }
+        return {
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          markerless,
+          scorePaddingOk,
+          cardClips: [...new Set(cardClips)]
+        };
+      })()`);
+      assert.deepEqual(zoomed, { overflow: 0, markerless: [], scorePaddingOk: true, cardClips: [] },
+        `200% zoom, card clipping, padding, or markerless disclosure on ${pagePath}@${zoomWidth}`);
+    }
+  }
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   // Deadlines must use Beijing time even on a browser in a different time zone.
   await send('Emulation.setTimezoneOverride', { timezoneId: 'America/Los_Angeles' });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
@@ -582,11 +905,11 @@ async function key(value) {
     assert.equal(await evaluate(`document.querySelector('#current-deadline').dataset.state`), 'urgent');
     if (width < 640) {
       const layout = await evaluate(`(() => {
-        const panel = document.querySelector('.status-panel').getBoundingClientRect();
-        const hero = document.querySelector('.hero-copy').getBoundingClientRect();
+        const button = document.querySelector('#current-task-link').getBoundingClientRect();
+        const hero = document.querySelector('.home-hero h1').getBoundingClientRect();
         const detail = document.querySelector('#current-stage-detail');
         const deadline = document.querySelector('#current-deadline');
-        return { first: panel.top < hero.top, visible: deadline.getBoundingClientRect().bottom <= innerHeight,
+        return { first: hero.bottom <= button.top, visible: button.bottom <= innerHeight && !deadline.hidden,
           textFits: detail.scrollHeight <= detail.clientHeight + 1,
           widthFits: document.documentElement.scrollWidth <= innerWidth + 1 };
       })()`);
@@ -604,6 +927,7 @@ async function key(value) {
     await capture(`deadline-review-${width}`);
   }
   assert.deepEqual(errors, []);
+  assert.deepEqual(netErrors, [], 'pages must not trigger HTTP 4xx/5xx resource errors');
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`PASS: ${report.length} desktop/mobile panels plus narrow/enlarged-text registration and materials; content fit, URL, scroll, focus, progress, filters, Escape, deep links, precise Beijing deadlines and mobile task visibility.`);
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {

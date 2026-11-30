@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="海南大学 2027 计算机 408 考研首页：当前阶段、全站进度与最新官方动态。">
+  <meta name="description" content="海南大学 2027 计算机 408 考研首页：当前阶段、五段上岸航线、全站进度与最新官方动态。">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#073136">
   <title>首页｜海南大学 2027 计算机 408 考研导航</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23073136'/%3E%3Ccircle cx='8' cy='8' r='5.6' fill='none' stroke='%23a8eadc' stroke-width='1.1' opacity='.55'/%3E%3Cpath d='M8 2.4L10.1 8L8 13.6L5.9 8Z' fill='%23e06a43'/%3E%3Ccircle cx='8' cy='8' r='1.3' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
   <script src="/guide-core.js" defer></script>
   <script src="/guide-dom.js" defer></script>
@@ -18,68 +19,171 @@
 
   <header class="site-header" id="top">
     <nav class="site-nav" aria-label="站点导航">
-      <a class="brand" href="/" aria-label="海南大学 2027 考研导航首页">
-        <span class="brand-mark" aria-hidden="true">HNU</span>
-        <span><strong>2027 考研导航</strong><small>计算机 · 408</small></span>
-      </a>
-      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle><span aria-hidden="true">☰</span><span>导航</span></button>
+      <a class="brand" href="/" aria-current="page" aria-label="海大 408 考研导航首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".42"/><path d="M8 2.2L10.2 8L8 13.8L5.8 8Z" fill="#d9653b"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/></svg></span><span class="brand-copy"><strong>海大 408 考研导航</strong><small class="brand-coords">20°03′N 110°19′E · 10589 / 812</small></span></a>
+      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle>菜单</button>
       <div class="site-nav-menu" id="site-nav-menu" data-site-nav-menu>
-        <a class="site-nav-link" href="/" aria-current="page">首页</a>
-        <a class="site-nav-link" href="/programs.html">专业选择</a>
-        <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+        <details class="nav-group">
+          <summary>专业与分数</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/programs.html">专业选择</a>
+            <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+          </div>
+        </details>
         <a class="site-nav-link" href="/preparation.html">初复试备考</a>
-        <a class="site-nav-link" href="/timeline.html">全年时间轴</a>
-        <a class="site-nav-link" href="/application.html">报名流程</a>
-        <a class="site-nav-link" href="/materials.html">材料清单</a>
-        <a class="site-nav-link" href="/updates.html">官方动态</a>
-        <a class="site-nav-link" href="/sources.html">官方信源</a>
-        <button class="button button-ghost" type="button" data-print>打印本页</button>
+        <details class="nav-group">
+          <summary>报考指南</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/timeline.html">全年时间轴</a>
+            <a class="site-nav-link" href="/application.html">报名流程</a>
+            <a class="site-nav-link" href="/materials.html">材料清单</a>
+          </div>
+        </details>
+        <details class="nav-group">
+          <summary>官方信息</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/updates.html">官方动态</a>
+            <a class="site-nav-link" href="/sources.html">官方信源</a>
+          </div>
+        </details>
       </div>
     </nav>
-
-    <div class="hero-shell">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span>海南大学 · 计算机科学与技术学院</p>
-        <h1><span class="headline-line"><span>从现在，到上岸。</span></span><span class="headline-line"><em>每个节点都不掉线。</em></span></h1>
-        <p class="hero-lead">面向 2027 年海南大学计算机类 / 408 考生的行动导航。查看当前阶段，按需查阅专业、分数、备考与报名信息。</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="/timeline.html">查看全年时间轴</a>
-          <a class="button button-secondary" href="/materials.html">打开材料清单</a>
+    <section class="home-hero" aria-labelledby="current-stage-name">
+      <svg class="bay-rings" viewBox="0 0 640 420" fill="none" stroke="currentColor" aria-hidden="true" focusable="false">
+        <circle cx="510" cy="180" r="96" stroke-width="1" opacity=".28"/>
+        <circle cx="510" cy="180" r="158" stroke-width="1" stroke-dasharray="5 7" opacity=".22"/>
+        <circle cx="510" cy="180" r="226" stroke-width="1" opacity=".16"/>
+        <path d="M270 180H625M510 18V360" stroke-width=".9" stroke-dasharray="3 6" opacity=".18"/>
+        <path d="M36 330Q180 280 340 315T620 288" stroke-width="1.2" opacity=".18"/>
+      </svg>
+      <div class="home-hero-grid">
+        <div class="home-hero-copy">
+          <p class="home-identity"><span class="identity-beacon" aria-hidden="true"></span><span>海南大学 812 计科院 · 2027 计算机 408 考研航线图</span></p>
+          <h1 id="current-stage-name">2027 考研备考日程</h1>
+          <p class="home-stage-action" id="current-stage-detail">查看全年时间轴，核对当前阶段与报考要求。</p>
+          <div class="home-actions">
+            <a class="home-primary" id="current-task-link" href="/timeline.html#timeline">查看本阶段任务</a>
+            <a class="home-secondary" href="/timeline.html">全年时间轴</a>
+          </div>
+          <div class="deadline-notice" id="current-deadline" hidden>
+            <div class="deadline-heading"><span id="current-deadline-status" role="status"></span><strong id="current-deadline-title"></strong></div>
+            <time id="current-deadline-time"></time>
+            <strong class="deadline-countdown" id="current-deadline-countdown"></strong>
+            <p id="current-deadline-scope"></p>
+            <a href="/application.html#review-deadlines">核对适用条件与官方原文</a>
+          </div>
         </div>
+        <aside class="voyage-card" aria-label="航程坐标与全站行动进度">
+          <div class="voyage-strip" id="voyage-strip">
+            <div class="voyage-head">
+              <span class="voyage-kicker">VOYAGE LOG · 全程 5 段航程</span>
+              <div class="home-next"><span>下一节点</span><strong id="next-stage-name">查看时间轴</strong><span id="next-stage-date"></span></div>
+            </div>
+            <ol class="voyage-stops" aria-label="2027 考研五段航程进度">
+              <li class="voyage-stop" data-voyage-segment="baseline"><small>01 · 07–09月</small><strong>锁定基线</strong></li>
+              <li class="voyage-stop" data-voyage-segment="apply"><small>02 · 10月</small><strong>报名核验</strong></li>
+              <li class="voyage-stop" data-voyage-segment="exam"><small>03 · 12.19–20</small><strong>统考初试</strong></li>
+              <li class="voyage-stop" data-voyage-segment="retest"><small>04 · 02–04月</small><strong>查分复试</strong></li>
+              <li class="voyage-stop" data-voyage-segment="enrol"><small>05 · 05–09月</small><strong>调档入学</strong></li>
+            </ol>
+          </div>
+          <div class="voyage-progress">
+            <div class="progress-meta">
+              <span>全站行动进度 <strong id="progress-count">0 / 21 项</strong></span>
+              <small id="progress-text">0%</small>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="全站行动清单完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-bar"></span></div>
+            <div class="voyage-progress-foot">
+              <details class="manage-progress"><summary>管理进度</summary><button class="text-button" id="reset-progress" type="button" data-reset-scope="all">重置全部 21 项进度</button></details>
+            </div>
+            <p class="storage-session-warning" id="storage-session-warning" role="status" hidden>浏览器未允许本地保存：勾选和已读状态仅本次会话保存。</p>
+          </div>
+        </aside>
       </div>
+    </section>
+  </header>
 
-      <aside class="status-panel" aria-label="当前进度仪表盘">
-        <div class="status-panel-head">
-          <span class="status-kicker">TODAY / 今天要做什么</span>
-          <span class="tag tag-confirmed">动态定位</span>
-        </div>
-        <h2 id="current-stage-name">招生目录与报考资格核对</h2>
-        <div class="deadline-notice" id="current-deadline" hidden>
-          <div class="deadline-heading"><span id="current-deadline-status" role="status"></span><strong id="current-deadline-title"></strong></div>
-          <time id="current-deadline-time"></time>
-          <strong class="deadline-countdown" id="current-deadline-countdown"></strong>
-          <p id="current-deadline-scope"></p>
-        </div>
-        <p id="current-stage-detail">逐字段核对专业、院系、科目、备注与计划</p>
-        <p class="stage-actions"><a href="/timeline.html#timeline">查看当前任务与审核清单 →</a></p>
-        <div class="status-next">
-          <div><span>下一节点</span><strong id="next-stage-name">网上预报名</strong></div>
-          <div class="days-badge"><span>预计还有</span><strong id="next-stage-days">—</strong></div>
-        </div>
-        <div class="progress-meta">
-          <span>全站行动进度 <strong id="progress-count">0 / 21 项</strong></span>
-          <small id="progress-text">0%</small>
-        </div>
-        <div class="progress-track" role="progressbar" aria-label="全站行动清单完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-bar"></span></div>
-        <button class="text-button" id="reset-progress" type="button" data-reset-scope="all">重置全部 21 项进度</button>
-        <p class="storage-session-warning" id="storage-session-warning" role="status" hidden>浏览器未允许本地保存：勾选和已读状态仅本次会话保存。</p>
-      </aside>
-    </div>
+  <main id="main-content" class="home-dashboard">
 
-    <div class="home-reminders">
-      <a href="/application.html#review-deadlines"><span class="reminder-dot" aria-hidden="true"></span><strong>报名与材料审核期限</strong><span>查看适用条件</span><b aria-hidden="true">↗</b></a>
-      <a href="/application.html" data-guide-local="before-apply"><strong>报名前，先看清这三件事</strong><span>查看报名前提醒</span><b aria-hidden="true">＋</b></a>
-    </div>
+    <section class="home-section home-reference" aria-labelledby="reference-title">
+      <p class="section-kicker">CHART 01 / PROGRAMS &amp; SCORES</p>
+      <h2 id="reference-title">专业航线与往届分数标尺</h2>
+      <div class="reference-grid">
+        <a class="page-map-card reference-card" href="/programs.html">
+          <div class="reference-top">
+            <span class="reference-stat">408</span>
+            <span class="reference-tag">812 计科院 · 全日制</span>
+          </div>
+          <div class="reference-body">
+            <strong>对比三个目标专业</strong>
+            <p>查看 081200 / 085404 / 085405 初试科目组合、拟招生人数与报考限制。</p>
+          </div>
+          <div class="reference-chips" aria-hidden="true">
+            <span><b>DS</b>数据结构</span>
+            <span><b>CO</b>组成原理</span>
+            <span><b>OS</b>操作系统</span>
+            <span><b>CN</b>计算机网络</span>
+          </div>
+        </a>
+        <a class="page-map-card reference-card" href="/scores.html">
+          <div class="reference-top">
+            <span class="reference-stat">2026<span>届</span></span>
+            <span class="reference-tag">公示样本 N = 94</span>
+          </div>
+          <div class="reference-body">
+            <strong>查看录取分数分布</strong>
+            <p>按专业查阅拟录取人数、分数段分布与普通计划初试中位数：</p>
+          </div>
+          <div class="reference-metrics" aria-hidden="true">
+            <span>081200 学硕<b>中位 317</b></span>
+            <span>085404 计技<b>中位 363</b></span>
+            <span>085405 软工<b>中位 366</b></span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section class="home-section home-checklist" aria-labelledby="checklist-title">
+      <div class="checklist-summary">
+        <p class="section-kicker">LOGBOOK / ACTION CHECKLIST</p>
+        <h2 id="checklist-title">我的备考航行清单</h2>
+        <p class="checklist-desc">按「时间节奏 → 408 备考 → 报名流程 → 证件材料」逐项打勾追踪，所有勾选与不适用记录实时同步至上方航程仪。</p>
+        <a class="home-inline" href="/application.html" data-guide-local="before-apply">查阅报名前提醒 ↗</a>
+      </div>
+      <div class="home-task-links">
+        <a class="page-map-card task-link" href="/timeline.html"><strong>全年时间轴</strong><span>15 站节点与阶段打卡 →</span></a>
+        <a class="page-map-card task-link" href="/preparation.html"><strong>初复试备考</strong><span>408 结构与风险雷达 →</span></a>
+        <a class="page-map-card task-link" href="/application.html"><strong>报名流程</strong><span>8 步填报与报考点核对 →</span></a>
+        <a class="page-map-card task-link" href="/materials.html"><strong>材料清单</strong><span>8 项证件证明逐一核验 →</span></a>
+      </div>
+    </section>
+
+    <section class="home-section home-notices compact-updates" aria-labelledby="home-updates-title">
+      <div class="home-section-head">
+        <div>
+          <p class="section-kicker">RADAR / OFFICIAL FEED</p>
+          <h2 id="home-updates-title">最新官方动态雷达</h2>
+        </div>
+        <div class="home-section-links"><a class="page-map-card home-inline" href="/updates.html">全部动态</a><a class="page-map-card home-inline" href="/sources.html">官方信源</a></div>
+      </div>
+      <div class="live-updates-console" data-notice="live-updates-console" data-state="loading">
+        <div class="live-console-head">
+          <div class="live-connection" role="status" aria-live="polite">
+            <span class="live-orbit" aria-hidden="true"><span></span></span>
+            <div><strong data-notice="live-status-title">正在连接本地更新服务</strong><small data-notice="live-status-detail">页面载入后会自动读取最新快照。</small></div>
+          </div>
+          <div class="live-console-actions">
+            <span class="live-new-count" data-notice="live-new-count" hidden></span>
+            <button class="button live-refresh-button" data-notice="refresh-official-updates" type="button">立即同步</button>
+          </div>
+        </div>
+        <ol class="official-updates-list" data-notice="official-updates-list" data-update-limit="3" aria-label="最新三条官方招生通知">
+          <li class="official-update-empty"><strong>正在读取官方通知</strong><span>首次启动通常只需几秒。</span></li>
+        </ol>
+        <p class="live-console-note"><span aria-hidden="true">●</span> 电脑关机期间无法抓取；下次启动后会立即补查。所有决定仍以官方原文为准。</p>
+        <noscript><p class="live-noscript">浏览器未启用 JavaScript，自动更新摘要不可用；其他静态页面仍可阅读和打印。</p></noscript>
+      </div>
+    </section>
+
     <template id="before-apply" data-title="报名前必读">
     <div class="consultation-note" role="note"><strong>2027 报名与审核 · 两项期限请分开核对</strong><p>报考海南大学且学历（学籍）网上校验未通过：按<a href="https://gs.hainanu.edu.cn/info/1024/9032.htm" target="_blank" rel="noopener noreferrer">2027 招生简章</a>，须在 <time datetime="2026-10-20">2026 年 10 月 20 日前</time>将证明发送至 hdyzb@hainanu.edu.cn。仅选择海甸校区 4603 报考点的考生：集中审核为 10 月 26—31 日，补交须在 <time datetime="2026-10-31T12:00:00+08:00">10 月 31 日 12:00 前</time>完成；其他报考点另查公告。</p><a href="/application.html#review-deadlines">查看适用条件与官方原文 →</a></div>
     <div class="truth-banner" role="note">
@@ -91,52 +195,6 @@
       </div>
     </div>
     </template>
-  </header>
-
-  <main id="main-content" class="home-main">
-    <section class="content-section home-intro" aria-labelledby="page-map-title">
-      <div class="section-heading">
-        <div><p class="section-index">YOUR GUIDE / 点开即看</p><h2 id="page-map-title">今天，想了解什么？</h2></div>
-        <a class="text-button" href="/updates.html" data-guide-local="latest-updates">最近三条动态 ↗</a>
-      </div>
-      <div class="page-map">
-        <a class="page-map-card" href="/programs.html"><span>01</span><strong>专业选择</strong><p>对照三个专业的科目与培养方向。</p><em>3 项专业确认 →</em></a>
-        <a class="page-map-card" href="/scores.html"><span>02</span><strong>2026 届分数</strong><p>2025 年 12 月初试、2026 年录取。</p><em>查看人数与分数分布 →</em></a>
-        <a class="page-map-card" href="/preparation.html"><span>03</span><strong>初复试备考</strong><p>408、复试结构与分月备考节奏。</p><em>安排备考 →</em></a>
-        <a class="page-map-card" href="/timeline.html"><span>04</span><strong>全年时间轴</strong><p>从报名到录取，按月份推进。</p><em>10 项阶段清单 →</em></a>
-        <a class="page-map-card" href="/application.html"><span>05</span><strong>报名流程</strong><p>报考点判断与八步填报流程。</p><em>核对报名信息 →</em></a>
-        <a class="page-map-card" href="/materials.html"><span>06</span><strong>材料清单</strong><p>证件、照片与资格证明逐项准备。</p><em>8 项材料清单 →</em></a>
-        <a class="page-map-card" href="/updates.html"><span>07</span><strong>官方动态</strong><p>按完整发布日期查看官方通知。</p><em>查看最新动态 →</em></a>
-        <a class="page-map-card" href="/sources.html"><span>08</span><strong>官方信源</strong><p>官方原文入口与招生咨询电话。</p><em>回到官方核对 →</em></a>
-      </div>
-    </section>
-
-<template id="latest-updates" data-title="最近三条官方动态">
-    <section class="content-section updates-section compact-updates" id="updates" aria-labelledby="updates-title">
-      <div class="section-heading">
-        <div><p class="section-index">LIVE / 最新摘要</p><h2 id="updates-title">最近三条官方动态</h2></div>
-        <p>本地 Node.js 服务运行时才会读取实时快照。这里只显示最新三条，完整公告与同步状态请进入官方动态页，联系方式见官方信源页。</p>
-      </div>
-      <div class="live-updates-console" id="live-updates-console" data-state="loading">
-        <div class="live-console-head">
-          <div class="live-connection" role="status" aria-live="polite">
-            <span class="live-orbit" aria-hidden="true"><span></span></span>
-            <div><p>OFFICIAL FEED / 官方信息流</p><strong id="live-status-title">正在连接本地更新服务</strong><small id="live-status-detail">页面载入后会自动读取最新快照。</small></div>
-          </div>
-          <div class="live-console-actions">
-            <span class="live-new-count" id="live-new-count" hidden></span>
-            <button class="button live-refresh-button" id="refresh-official-updates" type="button">立即同步</button>
-          </div>
-        </div>
-        <ol class="official-updates-list" id="official-updates-list" data-update-limit="3" aria-label="最新三条官方招生通知">
-          <li class="official-update-empty"><strong>正在读取官方通知</strong><span>首次启动通常只需几秒。</span></li>
-        </ol>
-        <p class="live-console-note"><span aria-hidden="true">●</span> 电脑关机期间无法抓取；下次启动后会立即补查。所有决定仍以官方原文为准。</p>
-        <noscript><p class="live-noscript">浏览器未启用 JavaScript，自动更新摘要不可用；其他静态页面仍可阅读和打印。</p></noscript>
-      </div>
-      <div class="section-action"><a class="button button-outline" href="/updates.html">查看完整官方动态</a></div>
-    </section>
-</template>
   </main>
 
   <footer class="site-footer">

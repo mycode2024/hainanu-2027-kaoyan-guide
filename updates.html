@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="按发布日期从新到旧查看，每页 8 条。每条显示完整年份，并区分招生年份与新收录状态。">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#073136">
   <title>官方动态｜海南大学 2027 计算机 408 考研导航</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23073136'/%3E%3Ccircle cx='8' cy='8' r='5.6' fill='none' stroke='%23a8eadc' stroke-width='1.1' opacity='.55'/%3E%3Cpath d='M8 2.4L10.1 8L8 13.6L5.9 8Z' fill='%23e06a43'/%3E%3Ccircle cx='8' cy='8' r='1.3' fill='%23ffffff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/styles.css">
   <script src="/guide-core.js" defer></script>
   <script src="/guide-dom.js" defer></script>
@@ -17,19 +18,32 @@
   <a class="skip-link" href="#main-content">跳到主要内容</a>
   <header class="site-header" id="top">
     <nav class="site-nav" aria-label="站点导航">
-      <a class="brand" href="/" aria-label="海南大学 2027 考研导航首页"><span class="brand-mark" aria-hidden="true">HNU</span><span><strong>2027 考研导航</strong><small>计算机 · 408</small></span></a>
-      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle><span aria-hidden="true">☰</span><span>导航</span></button>
+      <a class="brand" href="/" aria-label="海大 408 考研导航首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".42"/><path d="M8 2.2L10.2 8L8 13.8L5.8 8Z" fill="#d9653b"/><circle cx="8" cy="8" r="1.35" fill="currentColor"/></svg></span><span class="brand-copy"><strong>海大 408 考研导航</strong><small class="brand-coords">20°03′N 110°19′E · 10589 / 812</small></span></a>
+      <button class="site-nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav-menu" data-site-nav-toggle>菜单</button>
       <div class="site-nav-menu" id="site-nav-menu" data-site-nav-menu>
-        <a class="site-nav-link" href="/">首页</a>
-        <a class="site-nav-link" href="/programs.html">专业选择</a>
-        <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+        <details class="nav-group">
+          <summary>专业与分数</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/programs.html">专业选择</a>
+            <a class="site-nav-link" href="/scores.html">2026 届分数</a>
+          </div>
+        </details>
         <a class="site-nav-link" href="/preparation.html">初复试备考</a>
-        <a class="site-nav-link" href="/timeline.html">全年时间轴</a>
-        <a class="site-nav-link" href="/application.html">报名流程</a>
-        <a class="site-nav-link" href="/materials.html">材料清单</a>
-        <a class="site-nav-link" href="/updates.html" aria-current="page">官方动态</a>
-        <a class="site-nav-link" href="/sources.html">官方信源</a>
-        <button class="button button-ghost" type="button" data-print>打印本页</button>
+        <details class="nav-group">
+          <summary>报考指南</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/timeline.html">全年时间轴</a>
+            <a class="site-nav-link" href="/application.html">报名流程</a>
+            <a class="site-nav-link" href="/materials.html">材料清单</a>
+          </div>
+        </details>
+        <details class="nav-group">
+          <summary>官方信息</summary>
+          <div class="nav-links">
+            <a class="site-nav-link" href="/updates.html" aria-current="page">官方动态</a>
+            <a class="site-nav-link" href="/sources.html">官方信源</a>
+          </div>
+        </details>
       </div>
     </nav>
     <div class="page-hero">
@@ -44,10 +58,10 @@
 
       <section class="content-section updates-section" id="updates">
         <div class="section-heading"><div><p class="section-index">LIVE / 自动更新</p><h2>官网有变化，<br>这里会亮起来</h2></div><p>本地 Node.js 服务按后台配置的刷新周期检查海南大学研究生院、研招主页、计算机学院与研招网教育部政策四条官方信息流。瞬时失败会重试，同步失败时保留最近一次成功缓存；所有决定仍以链接中的官方原文为准。<strong>自动同步只更新通知列表，不会自动改写专业表、分数统计和时间轴；这些整理内容请结合各页核对日期与最新原文使用。</strong></p></div>
-        <div class="live-updates-console" id="live-updates-console" data-state="loading">
+        <div class="live-updates-console" id="live-updates-console" data-notice="live-updates-console" data-state="loading">
           <div class="live-console-head">
-            <div class="live-connection" role="status" aria-live="polite"><span class="live-orbit" aria-hidden="true"><span></span></span><div><p>OFFICIAL FEED / 官方信息流</p><strong id="live-status-title">正在连接本地更新服务</strong><small id="live-status-detail">页面载入后会自动读取最新快照。</small></div></div>
-            <div class="live-console-actions"><span class="live-new-count" id="live-new-count" hidden></span><button class="button live-refresh-button" id="refresh-official-updates" type="button">立即同步</button></div>
+            <div class="live-connection" role="status" aria-live="polite"><span class="live-orbit" aria-hidden="true"><span></span></span><div><p>OFFICIAL FEED / 官方信息流</p><strong id="live-status-title" data-notice="live-status-title">正在连接本地更新服务</strong><small id="live-status-detail" data-notice="live-status-detail">页面载入后会自动读取最新快照。</small></div></div>
+            <div class="live-console-actions"><span class="live-new-count" id="live-new-count" data-notice="live-new-count" hidden></span><button class="button live-refresh-button" id="refresh-official-updates" data-notice="refresh-official-updates" type="button">立即同步</button></div>
           </div>
           <div class="notice-filters" aria-label="按年份和类别筛选" hidden>
             <div class="notice-filter"><label for="updates-year">招生年份</label><select id="updates-year"><option value="all">全部年份</option><option value="2027">2027 招生</option><option value="history">往年参考</option><option value="unknown">年份未注明</option></select></div>
@@ -58,7 +72,7 @@
           <dl class="live-metrics"><div><dt>最近成功同步</dt><dd id="live-last-success">读取中…</dd></div><div><dt>数据新鲜度</dt><dd id="live-freshness">读取中…</dd></div><div><dt>下次自动检查</dt><dd id="live-next-refresh">读取中…</dd></div><div><dt>官方来源状态</dt><dd id="live-source-count">连接中</dd></div></dl>
           <div class="live-source-health" id="live-source-health" role="status" aria-label="官方来源连接状态"></div>
           <p class="live-console-note">按原文发布日期从新到旧排列 · 每条显示完整年月日。招生年份另行标注，往年通知仅供参考；“新收录”表示刚被本站发现。</p>
-          <ol class="official-updates-list" id="official-updates-list" data-update-page-size="8" tabindex="-1" aria-label="按发布日期倒序排列的官方招生通知"><li class="official-update-empty"><strong>正在读取官方通知</strong><span>首次启动通常只需几秒。</span></li></ol>
+          <ol class="official-updates-list" id="official-updates-list" data-notice="official-updates-list" data-update-page-size="8" tabindex="-1" aria-label="按发布日期倒序排列的官方招生通知"><li class="official-update-empty"><strong>正在读取官方通知</strong><span>首次启动通常只需几秒。</span></li></ol>
           <nav class="updates-pagination" aria-label="官方通知翻页"><button class="button button-outline" id="updates-previous" type="button" disabled>上一页</button><span id="updates-page-status" role="status" aria-live="polite">正在读取页码…</span><button class="button button-outline" id="updates-next" type="button" disabled>下一页</button></nav>
           <p class="live-console-note"><span aria-hidden="true">●</span> 服务运行时默认每 10 分钟抓取，瞬时失败重试一次；页面每分钟读取快照，切回页面时立即恢复。电脑关机、休眠或断网期间无法保证准时获取，恢复后补查。</p>
           <noscript><p class="live-noscript">浏览器未启用 JavaScript，自动更新面板不可用；<a href="/sources.html">官方信源页</a>仍可使用。</p></noscript>

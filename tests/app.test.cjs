@@ -82,6 +82,8 @@ function createFakeElement(options = {}) {
     textContent: options.textContent || '',
     title: '',
     classList: {
+      add(className) { this.toggle(className, true); },
+      remove(className) { this.toggle(className, false); },
       contains(className) {
         return element.className.split(/\s+/).filter(Boolean).includes(className);
       },
@@ -222,7 +224,9 @@ function installFakePage(options = {}) {
     deadlineCountdown: createFakeElement(),
     deadlineScope: createFakeElement(),
     nextDays: createFakeElement(),
+    nextDate: createFakeElement(),
     nextName: createFakeElement(),
+    taskLink: createFakeElement(),
     navMenu: createFakeElement(),
     navToggle: createFakeElement()
   };
@@ -230,19 +234,19 @@ function installFakePage(options = {}) {
   const checkboxes = options.checkboxes || [];
   const selectorMap = new Map([
     ['#acknowledge-official-updates', elements.acknowledge],
-    ['#live-updates-console', elements.console],
+    ['[data-notice="live-updates-console"]', elements.console],
     ['#live-freshness', elements.freshness],
     ['#live-last-success', elements.lastSuccess],
-    ['#live-new-count', elements.newCount],
+    ['[data-notice="live-new-count"]', elements.newCount],
     ['#live-next-refresh', elements.nextRefresh],
     ['#live-source-count', elements.sourceCount],
-    ['#live-status-detail', elements.statusDetail],
-    ['#live-status-title', elements.statusTitle],
+    ['[data-notice="live-status-detail"]', elements.statusDetail],
+    ['[data-notice="live-status-title"]', elements.statusTitle],
     ['#progress-count', elements.progressCount],
     ['#progress-text', elements.progressText],
-    ['#refresh-official-updates', elements.refresh],
+    ['[data-notice="refresh-official-updates"]', elements.refresh],
     ['#live-source-health', elements.sourceHealth],
-    ['#official-updates-list', elements.updatesList],
+    ['[data-notice="official-updates-list"]', elements.updatesList],
     ['#updates-previous', elements.previous],
     ['#updates-next', elements.next],
     ['#updates-page-status', elements.pageStatus],
@@ -257,13 +261,15 @@ function installFakePage(options = {}) {
     ['#current-deadline-countdown', elements.deadlineCountdown],
     ['#current-deadline-scope', elements.deadlineScope],
     ['#next-stage-days', elements.nextDays],
+    ['#next-stage-date', elements.nextDate],
     ['#next-stage-name', elements.nextName],
+    ['#current-task-link', elements.taskLink],
     ['#reset-progress', elements.reset],
     ['#storage-session-warning', elements.storageWarning]
   ]);
   if (options.includeLiveConsole === false) {
-    selectorMap.delete('#live-updates-console');
-    selectorMap.delete('#refresh-official-updates');
+    selectorMap.delete('[data-notice="live-updates-console"]');
+    selectorMap.delete('[data-notice="refresh-official-updates"]');
   }
   if (options.includeNav) {
     selectorMap.set('[data-site-nav-menu]', elements.navMenu);
@@ -272,11 +278,16 @@ function installFakePage(options = {}) {
   if (options.openDialog) {
     selectorMap.set('dialog[open]', options.openDialog);
   }
+  if (options.timelineList) {
+    selectorMap.set('.timeline-list', options.timelineList);
+  }
   const selectorGroups = new Map([
+    ['.nav-group', options.navGroups || []],
+    ['[data-voyage-segment]', options.voyageStops || []],
     ['[data-milestone-id]', options.milestones || []],
     ['.task-check[data-check-id]', checkboxes],
     ['[data-skip-check]', options.skipButtons || []],
-    ['[data-filter]', []],
+    ['[data-filter]', options.filterButtons || []],
     ['[data-print]', []],
     ['.page-toc a[href^="#"]', options.pageTocLinks || []],
     ['main section[id]', options.sections || []],
@@ -290,6 +301,7 @@ function installFakePage(options = {}) {
     setItem(key, value) { this.values.set(key, value); }
   };
   const fakeDocument = {
+    activeElement: options.activeElement || null,
     body: { dataset: { hosting: options.hosting } },
     readyState: 'complete',
     visibilityState: 'visible',
@@ -333,6 +345,8 @@ function installFakePage(options = {}) {
     },
     localStorage: storage,
     location: { protocol: 'http:' },
+    matchMedia: options.matchMedia,
+    getComputedStyle: options.getComputedStyle,
     clearTimeout(timer) { timer.cancelled = true; },
     setTimeout(callback, delay) {
       const timer = { callback, cancelled: false, delay, dueAt: Date.now() + delay, id: ++timerId };
@@ -690,6 +704,133 @@ test('mobile site navigation closes on item activation and yields Escape while a
     page.elements.navMenu.dispatch('click', { target: navLink });
     assert.equal(page.elements.navToggle.getAttribute('aria-expanded'), 'false');
     assert.equal(page.elements.navMenu.classList.contains('is-open'), false);
+  });
+});
+
+test('desktop grouped navigation keeps one disclosure open, closes on outside click or Escape, and preserves focus across breakpoints', async () => {
+  const makeGroup = () => {
+    const summary = createFakeElement();
+    const link = createFakeElement();
+    const group = createFakeElement();
+    group.open = false;
+    summary.parentElement = group;
+    summary.closest = (selector) => (selector === 'summary' ? summary : selector === '.nav-group' ? group : null);
+    link.closest = (selector) => (selector === 'a, button' ? link : selector === '.nav-group' ? group : null);
+    group.querySelector = (selector) => (selector === 'summary' ? summary : null);
+    return { group, summary, link };
+  };
+  const first = makeGroup();
+  const second = makeGroup();
+  const mediaListeners = [];
+  const narrowMedia = {
+    matches: false,
+    addEventListener(type, listener) { if (type === 'change') mediaListeners.push(listener); }
+  };
+
+  await withFakePage({
+    includeLiveConsole: false,
+    includeNav: true,
+    navGroups: [first.group, second.group],
+    matchMedia: (query) => (query === '(max-width: 900px)' ? narrowMedia : { matches: false })
+  }, async (page) => {
+    page.elements.navMenu.contains = (node) => [first.summary, first.link, second.summary, second.link].includes(node);
+
+    first.group.open = true;
+    first.group.dispatch('toggle');
+    second.group.open = true;
+    second.group.dispatch('toggle');
+    assert.equal(first.group.open, false, 'opening another desktop nav group must close the prior group');
+    assert.equal(second.group.open, true);
+
+    page.document.dispatch('keydown', { key: 'Escape' });
+    assert.equal(second.group.open, false);
+    assert.equal(second.summary.focusCalls, 1);
+
+    first.group.open = true;
+    page.document.dispatch('click', { target: { closest: () => null } });
+    assert.equal(first.group.open, false, 'clicking outside site-nav must close open groups');
+
+    page.document.activeElement = first.link;
+    narrowMedia.matches = true;
+    mediaListeners.forEach((listener) => listener());
+    assert.equal(page.elements.navMenu.inert, true);
+    assert.equal(page.elements.navToggle.focusCalls, 1);
+
+    page.elements.navToggle.dispatch('click');
+    page.document.activeElement = second.link;
+    narrowMedia.matches = false;
+    mediaListeners.forEach((listener) => listener());
+    assert.equal(page.elements.navMenu.inert, false);
+    assert.equal(second.summary.focusCalls, 2, 'widening while focused inside a group must focus its summary');
+  });
+});
+
+test('home hero primary task link and next-stage date distinguish active, review-scoped, confirmed, estimated, and completed states', async () => {
+  await withFakePage({ includeLiveConsole: false, today: '2026-08-25' }, async ({ elements }) => {
+    assert.equal(elements.taskLink.textContent, '查看本阶段任务');
+    assert.equal(elements.taskLink.href, '/timeline.html#stage-verify');
+    assert.equal(elements.nextDate.textContent, '2026.09.15 · 还有 21 天');
+  });
+
+  await withFakePage({ includeLiveConsole: false, today: '2026-10-08' }, async ({ elements }) => {
+    assert.equal(elements.taskLink.textContent, '查看下一项任务');
+    assert.equal(elements.taskLink.href, '/timeline.html#stage-preapply');
+    assert.equal(elements.nextDate.textContent, '2026.10.09 · 还有 1 天');
+  });
+
+  await withFakePage({ includeLiveConsole: false, today: '2026-10-13' }, async ({ elements }) => {
+    assert.equal(elements.taskLink.textContent, '查看本阶段任务');
+    assert.equal(elements.taskLink.href, '/application.html#review-deadlines');
+    assert.equal(elements.nextDate.textContent, '2026.10.15 · 还有 2 天');
+  });
+
+  await withFakePage({ includeLiveConsole: false, today: '2026-10-28' }, async ({ elements }) => {
+    assert.equal(elements.taskLink.textContent, '查看本阶段任务');
+    assert.equal(elements.taskLink.href, '/application.html#review-deadlines');
+    assert.equal(elements.nextDate.textContent, '2026.12.10');
+  });
+
+  const storage = { getItem: () => '{"stage-confirm":true}' };
+  await withFakePage({ includeLiveConsole: false, today: '2027-09-20', storage }, async ({ elements }) => {
+    assert.equal(elements.taskLink.textContent, '回顾全年任务');
+    assert.equal(elements.taskLink.href, '/timeline.html#timeline');
+    assert.equal(elements.nextDate.textContent, '');
+  });
+});
+
+test('home voyage strip maps milestones to past, current, and upcoming segments across the cycle', async () => {
+  const makeStops = () => ['baseline', 'apply', 'exam', 'retest', 'enrol']
+    .map((segment) => createFakeElement({ dataset: { voyageSegment: segment } }));
+
+  const augustStops = makeStops();
+  await withFakePage({ includeLiveConsole: false, today: '2026-08-25', voyageStops: augustStops }, async () => {
+    assert.deepEqual(augustStops.map((stop) => stop.dataset.voyageState), ['current', 'upcoming', 'upcoming', 'upcoming', 'upcoming']);
+    assert.equal(augustStops[0].getAttribute('aria-current'), 'step');
+    assert.equal(augustStops[1].getAttribute('aria-current'), null);
+  });
+
+  const betweenStops = makeStops();
+  await withFakePage({ includeLiveConsole: false, today: '2026-10-08', voyageStops: betweenStops }, async () => {
+    assert.deepEqual(betweenStops.map((stop) => stop.dataset.voyageState), ['past', 'upcoming', 'upcoming', 'upcoming', 'upcoming']);
+  });
+
+  const applyStops = makeStops();
+  await withFakePage({ includeLiveConsole: false, today: '2026-10-15', voyageStops: applyStops }, async () => {
+    assert.deepEqual(applyStops.map((stop) => stop.dataset.voyageState), ['past', 'current', 'upcoming', 'upcoming', 'upcoming']);
+    assert.equal(applyStops[1].getAttribute('aria-current'), 'step');
+  });
+
+  const examStops = makeStops();
+  const completedReview = { getItem: () => '{"stage-confirm":true}' };
+  await withFakePage({ includeLiveConsole: false, today: '2026-12-19', storage: completedReview, voyageStops: examStops }, async () => {
+    assert.deepEqual(examStops.map((stop) => stop.dataset.voyageState), ['past', 'past', 'current', 'upcoming', 'upcoming']);
+    assert.equal(examStops[2].getAttribute('aria-current'), 'step');
+  });
+
+  const doneStops = makeStops();
+  await withFakePage({ includeLiveConsole: false, today: '2027-09-20', storage: completedReview, voyageStops: doneStops }, async () => {
+    assert.deepEqual(doneStops.map((stop) => stop.dataset.voyageState), ['past', 'past', 'past', 'past', 'past']);
+    assert.equal(doneStops.every((stop) => stop.getAttribute('aria-current') === null), true);
   });
 });
 
@@ -1988,5 +2129,78 @@ test('triggers a one-time catch-up sync when the initial local snapshot is overd
     page.document.dispatch('visibilitychange');
     page.runTimers(500);
     assert.equal(page.fetchCalls.length, 1, 'hiding the page before 500ms must cancel the catch-up refresh');
+  });
+});
+
+test('timeline filters animate visible items smoothly while hiding animations for reduced motion', async () => {
+  const animations = [];
+  function attachAnimate(el, label) {
+    const calls = [];
+    el.isConnected = true;
+    el.getClientRects = () => [{}];
+    el.animate = (keyframes, timing) => {
+      const anim = {
+        label,
+        keyframes,
+        timing,
+        cancelled: false,
+        finished: Promise.resolve(),
+        cancel() { this.cancelled = true; },
+        effect: { getKeyframes: () => keyframes, setKeyframes() {} }
+      };
+      calls.push(anim);
+      animations.push(anim);
+      return anim;
+    };
+    return calls;
+  }
+
+  const btnAll = createFakeElement({ dataset: { filter: 'all' }, attributes: { 'aria-pressed': 'true' } });
+  const btnApply = createFakeElement({ dataset: { filter: 'apply' }, attributes: { 'aria-pressed': 'false' } });
+  const btnExam = createFakeElement({ dataset: { filter: 'exam' }, attributes: { 'aria-pressed': 'false' } });
+  const item1 = createFakeElement({ dataset: { milestoneId: 'verify', category: 'apply' } });
+  const item2 = createFakeElement({ dataset: { milestoneId: 'apply', category: 'apply' } });
+  const item3 = createFakeElement({ dataset: { milestoneId: 'exam', category: 'exam' } });
+  const items = [item1, item2, item3];
+  const itemCalls = items.map((item, idx) => attachAnimate(item, `item-${idx}`));
+  const timelineList = createFakeElement({ children: items });
+  const listCalls = attachAnimate(timelineList, 'timeline-list');
+
+  let reducedMotion = false;
+  await withFakePage({
+    filterButtons: [btnAll, btnApply, btnExam],
+    milestones: items,
+    timelineList,
+    matchMedia: (query) => ({
+      get matches() {
+        if (query === '(prefers-reduced-motion: reduce)') return reducedMotion;
+        if (query === '(prefers-reduced-motion: no-preference)') return !reducedMotion;
+        return false;
+      },
+      media: query,
+      addEventListener() {},
+      removeEventListener() {}
+    }),
+    getComputedStyle: () => ({
+      height: `${items.filter((item) => !item.hidden).length * 100}px`
+    })
+  }, async () => {
+    btnApply.dispatch('click');
+    assert.equal(item1.hidden, false);
+    assert.equal(item2.hidden, false);
+    assert.equal(item3.hidden, true);
+    assert.equal(btnApply.getAttribute('aria-pressed'), 'true');
+    assert.equal(btnAll.getAttribute('aria-pressed'), 'false');
+    assert.equal(listCalls.length, 1, 'timeline list height should smoothly transition');
+    assert.equal(itemCalls[0].length, 1, 'first visible card should animate in');
+    assert.equal(itemCalls[1].length, 1, 'second visible card should animate in with stagger');
+    assert.equal(itemCalls[2].length, 0, 'filtered-out item must not play entrance animation');
+
+    reducedMotion = true;
+    btnExam.dispatch('click');
+    assert.equal(item1.hidden, true);
+    assert.equal(item2.hidden, true);
+    assert.equal(item3.hidden, false);
+    assert.equal(animations.length, 3, 'reduced motion must suppress both list height and item entrance animations');
   });
 });

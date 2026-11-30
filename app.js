@@ -54,47 +54,63 @@
   }
   let sessionChecklistState = {};
   let sessionProgressOnly = false;
-  function initHomeReadingOrder() {
-    const shell = document.querySelector('body[data-page="home"] .hero-shell');
-    const copy = shell?.querySelector('.hero-copy');
-    const panel = shell?.querySelector('.status-panel');
-    const narrow = window.matchMedia?.('(max-width: 640px)');
-    if (!copy || !panel || !narrow) return;
-
-    function syncOrder() {
-      const first = narrow.matches ? panel : copy;
-      const second = narrow.matches ? copy : panel;
-      if (first.nextElementSibling === second) return;
-      // Move the unfocused group so resizing never detaches the active control.
-      if (first.contains(document.activeElement)) shell.insertBefore(second, first.nextSibling);
-      else shell.insertBefore(first, second);
-    }
-    syncOrder();
-    narrow.addEventListener('change', syncOrder);
-  }
-
   function initSiteNavigation() {
     const toggle = document.querySelector('[data-site-nav-toggle]');
     const menu = document.querySelector('[data-site-nav-menu]');
     if (!toggle || !menu) return;
+    const groups = Array.from(document.querySelectorAll('.nav-group'));
+    const narrow = window.matchMedia?.('(max-width: 900px)');
+    menu.classList.add('nav-ready');
 
     function setExpanded(expanded) {
       toggle.setAttribute('aria-expanded', String(expanded));
       menu.classList.toggle('is-open', expanded);
+      menu.inert = Boolean(narrow?.matches && !expanded);
+      // Keep the content in place while the entire mobile menu folds away.
+      if (expanded || !narrow?.matches) groups.forEach(group => { group.open = expanded; });
     }
-
+    setExpanded(false);
     toggle.addEventListener('click', () => {
       setExpanded(toggle.getAttribute('aria-expanded') !== 'true');
     });
+    groups.forEach(group => {
+      group.addEventListener('toggle', () => {
+        if (group.open && !narrow?.matches) {
+          groups.forEach(other => { if (other !== group) other.open = false; });
+        }
+      });
+    });
     menu.addEventListener('click', (event) => {
-      if (event.target?.closest?.('a, button') && toggle.getAttribute('aria-expanded') === 'true') {
-        setExpanded(false);
+      if (event.target?.closest?.('a, button')) setExpanded(false);
+      const heading = event.target?.closest?.('summary');
+      if (heading && !narrow?.matches) {
+        groups.forEach(group => { if (group !== heading.parentElement) group.open = false; });
       }
     });
-    document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || toggle.getAttribute('aria-expanded') !== 'true' || document.querySelector('dialog[open]')) return;
+    narrow?.addEventListener('change', () => {
+      const focused = document.activeElement;
+      const group = focused?.closest('.nav-group');
+      const wasInMenu = menu.contains(focused);
       setExpanded(false);
-      toggle.focus();
+      if (wasInMenu && narrow.matches) toggle.focus();
+      else if (group) group.querySelector('summary').focus();
+      else if (focused === toggle && !narrow.matches) groups[0]?.querySelector('summary').focus();
+    });
+    document.addEventListener('click', event => {
+      if (event.target?.closest && !event.target.closest('.site-nav')) setExpanded(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (toggle.getAttribute('aria-expanded') === 'true') {
+        setExpanded(false);
+        toggle.focus();
+      } else {
+        const open = groups.find(group => group.open);
+        if (open) {
+          open.open = false;
+          open.querySelector('summary').focus();
+        }
+      }
     });
   }
 
@@ -202,9 +218,7 @@
   // Tab groups per page: [label, selector of the source content that belongs to the tab].
   const READING_GROUP_CONFIGURATIONS = Object.freeze({
     programs: [
-      ['学硕 · 081200', '.program-card:nth-child(1)'],
-      ['计技 · 085404', '.program-card:nth-child(2)'],
-      ['软工 · 085405', '.program-card:nth-child(3)'],
+      ['三个专业对照', '.program-grid'],
       ['目录说明', '.data-note, .baseline-note']
     ],
     scores: [
@@ -323,6 +337,10 @@
       if (index < 0 && target.tagName === 'SECTION') index = groups.findIndex(group => group.sectionIds.has(id));
       if (index >= 0) activate(index);
       if (id === 'timeline') root.resetTimeline?.();
+      if (target.matches('.timeline-item')) {
+        root.resetTimeline?.();
+        target.querySelector('.timeline-launch')?.click();
+      }
       for (let node = target.parentElement; node && node !== root; node = node.parentElement) {
         if (node.tagName === 'DETAILS') node.open = true;
       }
@@ -606,10 +624,12 @@
       this._viewport.replaceChildren();
       this._active = null; this._trail = [];
       this._announceChange();
-      const focusTarget = this._opener && typeof this._opener.getClientRects === 'function'
-        && !this._opener.getClientRects().length && this._opener.closest?.('[data-site-nav-menu]')
-        ? document.querySelector('[data-site-nav-toggle]') || this._opener
-        : this._opener;
+      let focusTarget = this._opener;
+      if (focusTarget?.closest('[data-site-nav-menu]')) {
+        const toggle = document.querySelector('[data-site-nav-toggle]');
+        if (toggle?.getClientRects().length) focusTarget = toggle;
+        else focusTarget = focusTarget.closest('.nav-group')?.querySelector('summary') || focusTarget;
+      }
       focusTarget?.focus({ preventScroll: true });
     }
 
@@ -824,6 +844,14 @@
    * guide-progress-change event, and re-renders the stage summary at every date or
    * deadline boundary. Created by initPage for the document and for each opened card.
    */
+  const VOYAGE_SEGMENTS = Object.freeze([
+    ['baseline', new Set(['verify', 'directory', 'consultation'])],
+    ['apply', new Set(['preapply', 'edu-verify', 'apply', 'review-4603', 'confirm'])],
+    ['exam', new Set(['ticket', 'exam'])],
+    ['retest', new Set(['score', 'line', 'retest', 'adjust'])],
+    ['enrol', new Set(['admit', 'archive', 'enrol'])]
+  ]);
+
   class PageProgress {
     /**
      * @param {Document|HTMLElement} root Document or card panel that contains the progress markup.
@@ -831,6 +859,7 @@
     constructor(root) {
       this._root = root;
       this._timelineElements = Array.from(root.querySelectorAll('[data-milestone-id]'));
+      this._voyageStops = Array.from(root.querySelectorAll('[data-voyage-segment]'));
       this._deadlinePanel = root.querySelector('#current-deadline');
       this._checkboxes = Array.from(root.querySelectorAll('.task-check[data-check-id]'));
       this._skipButtons = Array.from(root.querySelectorAll('[data-skip-check]'));
@@ -926,18 +955,49 @@
       });
     }
 
+    _renderVoyageStrip(stage) {
+      if (!this._voyageStops.length) return;
+      const findSegment = (id) => VOYAGE_SEGMENTS.findIndex(([, ids]) => ids.has(id));
+      const activeIndex = stage.activeMilestones.length ? findSegment(stage.activeMilestones[0].id) : -1;
+      const nextIndex = stage.nextMilestone ? findSegment(stage.nextMilestone.id) : VOYAGE_SEGMENTS.length;
+      this._voyageStops.forEach((stop) => {
+        const index = VOYAGE_SEGMENTS.findIndex(([name]) => name === stop.dataset.voyageSegment);
+        const state = activeIndex >= 0
+          ? (index < activeIndex ? 'past' : index === activeIndex ? 'current' : 'upcoming')
+          : (index < nextIndex ? 'past' : 'upcoming');
+        stop.dataset.voyageState = state;
+        if (state === 'current') stop.setAttribute('aria-current', 'step');
+        else stop.removeAttribute('aria-current');
+      });
+    }
+
     _renderStageSummary(stage) {
       const { activeMilestones, nextMilestone, reviewPending, state } = stage;
       const stageName = this._root.querySelector('#current-stage-name');
       const stageDetail = this._root.querySelector('#current-stage-detail');
       const nextName = this._root.querySelector('#next-stage-name');
       const nextDays = this._root.querySelector('#next-stage-days');
+      const nextDate = this._root.querySelector('#next-stage-date');
+      const taskLink = this._root.querySelector('#current-task-link');
+      if (taskLink) {
+        const task = activeMilestones[0] || nextMilestone;
+        taskLink.textContent = activeMilestones.length ? '查看本阶段任务' : nextMilestone ? '查看下一项任务' : '回顾全年任务';
+        taskLink.href = task?.reviewScoped ? '/application.html#review-deadlines'
+          : task ? '/timeline.html#stage-' + task.id : '/timeline.html#timeline';
+      }
+      if (nextDate) {
+        nextDate.textContent = nextMilestone ? nextMilestone.start.replace(/-/g, '.') : '';
+        if (nextMilestone && !nextMilestone.estimated) nextDate.textContent += ' · 还有 ' + state.daysToNext + ' 天';
+      }
       if (stageName) stageName.textContent = activeMilestones.map((milestone) => milestone.label).join(' / ') || '等待下一节点';
       if (stageDetail) {
         stageDetail.textContent = activeMilestones.length
           ? activeMilestones.map((milestone) => milestone.action || '按时间轴完成当前行动').join('；')
           : '查看时间轴确认最近的官方节点';
-        if (reviewPending) stageDetail.textContent += '；审核通过后在时间轴勾选完成，补交不得超过报考点公布的期限';
+        if (reviewPending) {
+          if (activeMilestones.length === 1) stageDetail.textContent = '请先核对报考点的材料审核结果';
+          stageDetail.textContent += '；审核通过后在时间轴勾选完成，补交不得超过报考点公布的期限。';
+        }
       }
       if (nextName) {
         nextName.textContent = nextMilestone
@@ -978,6 +1038,7 @@
       const now = new Date();
       const stage = describeCurrentStage(checks, now);
       this._renderTimelineMarks(stage.activeMilestones);
+      this._renderVoyageStrip(stage);
       this._renderStageSummary(stage);
       this._renderDeadlinePanel(stage.scheduledMilestones, now, checks);
     }
@@ -1095,25 +1156,69 @@
   }
 
   function initTimelineFilters(root) {
+    const timelineList = root.querySelector('.timeline-list');
+    const transition = timelineList ? createContentTransition(timelineList) : (update) => update();
+    const activeAnimations = new Map();
+    const cancelAllItemAnimations = () => {
+      activeAnimations.forEach((animation) => {
+        try { animation.cancel(); } catch {}
+      });
+      activeAnimations.clear();
+    };
+    window.addEventListener('beforeprint', cancelAllItemAnimations);
+
     const filterButtons = Array.from(root.querySelectorAll('[data-filter]'));
     const categoryItems = Array.from(root.querySelectorAll('[data-milestone-id]')).map((element) => ({
       id: element.dataset.milestoneId,
       category: element.dataset.category,
       element
     }));
-    filterButtons.forEach((button) => {
+    const currentIndex = () => filterButtons.findIndex((candidate) => candidate.getAttribute('aria-pressed') === 'true');
+    filterButtons.forEach((button, index) => {
       button.addEventListener('click', () => {
+        const previousIndex = currentIndex();
+        const direction = previousIndex >= 0 && index < previousIndex ? -1 : 1;
         const visibleIds = new Set(filterTimeline(categoryItems, button.dataset.filter).map((item) => item.id));
-        let lastVisible = null;
-        categoryItems.forEach((item) => {
-          const visible = visibleIds.has(item.id);
-          item.element.hidden = !visible;
-          item.element.classList.remove('is-last-visible');
-          if (visible) lastVisible = item.element;
-        });
-        if (lastVisible) lastVisible.classList.add('is-last-visible');
-        filterButtons.forEach((candidate) => {
-          candidate.setAttribute('aria-pressed', String(candidate === button));
+        const visibleElements = [];
+        cancelAllItemAnimations();
+        transition(() => {
+          let lastVisible = null;
+          categoryItems.forEach((item) => {
+            const visible = visibleIds.has(item.id);
+            item.element.hidden = !visible;
+            item.element.classList.remove('is-last-visible');
+            if (visible) {
+              lastVisible = item.element;
+              visibleElements.push(item.element);
+            }
+          });
+          if (lastVisible) lastVisible.classList.add('is-last-visible');
+          filterButtons.forEach((candidate) => {
+            candidate.setAttribute('aria-pressed', String(candidate === button));
+          });
+        }, direction);
+
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+          || window.matchMedia?.('print')?.matches;
+        if (reduceMotion) return;
+        visibleElements.forEach((element, order) => {
+          if (!element.animate) return;
+          const animation = element.animate(
+            [
+              { opacity: 0, transform: 'translateY(10px) scale(.985)' },
+              { opacity: 1, transform: 'none' }
+            ],
+            {
+              duration: 220,
+              delay: Math.min(order * 28, 140),
+              easing: 'cubic-bezier(.22, 1, .36, 1)',
+              fill: 'backwards'
+            }
+          );
+          activeAnimations.set(element, animation);
+          animation.finished?.then?.(() => {
+            if (activeAnimations.get(element) === animation) activeAnimations.delete(element);
+          }, () => {});
         });
       });
     });
@@ -1151,7 +1256,6 @@
     }
     if (root === document) {
       initSiteNavigation();
-      initHomeReadingOrder();
     }
     new PageProgress(root).start();
     initTimelineFilters(root);
